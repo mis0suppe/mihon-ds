@@ -140,6 +140,57 @@ class ReaderInputHoldKeyDispatcherTest {
         stopped shouldBe listOf(ReaderAction.HOLD_SCROLL_DOWN)
     }
 
+    @Test
+    fun `releasing the modifier first still stops the active hold action`() = runTest {
+        val dispatched = mutableListOf<ReaderAction>()
+        val stopped = mutableListOf<ReaderAction>()
+        val dispatcher = ctrlHoldDispatcher(dispatched, stopped)
+
+        dispatcher.handleKeyEvent(
+            keyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.META_CTRL_ON),
+        ) shouldBe true
+        advanceTimeBy(ReaderInputHoldKeyDispatcher.DEFAULT_HOLD_DELAY_MILLIS)
+        runCurrent()
+        dispatcher.handleKeyEvent(keyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_R1)) shouldBe true
+
+        dispatched shouldBe listOf(ReaderAction.HOLD_SCROLL_DOWN)
+        stopped shouldBe listOf(ReaderAction.HOLD_SCROLL_DOWN)
+    }
+
+    @Test
+    fun `releasing the modifier first during the delay dispatches the press action of the pressed binding`() = runTest {
+        val dispatched = mutableListOf<ReaderAction>()
+        val stopped = mutableListOf<ReaderAction>()
+        val dispatcher = ctrlHoldDispatcher(dispatched, stopped)
+
+        dispatcher.handleKeyEvent(
+            keyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.META_CTRL_ON),
+        ) shouldBe true
+        dispatcher.handleKeyEvent(keyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_R1)) shouldBe true
+        advanceTimeBy(ReaderInputHoldKeyDispatcher.DEFAULT_HOLD_DELAY_MILLIS)
+        runCurrent()
+
+        dispatched shouldBe listOf(ReaderAction.SCROLL_DOWN)
+        stopped.shouldBeEmpty()
+    }
+
+    private fun CoroutineScope.ctrlHoldDispatcher(
+        dispatched: MutableList<ReaderAction>,
+        stopped: MutableList<ReaderAction>,
+    ): ReaderInputHoldKeyDispatcher {
+        return dispatcher(
+            resolve = { binding, trigger ->
+                when {
+                    binding.metaState != KeyEvent.META_CTRL_ON -> null
+                    trigger == ReaderInputTrigger.HOLD -> ReaderAction.HOLD_SCROLL_DOWN
+                    else -> ReaderAction.SCROLL_DOWN
+                }
+            },
+            dispatch = { action -> dispatched.add(action) },
+            stop = { stopped += it },
+        )
+    }
+
     private fun CoroutineScope.dispatcher(
         resolve: (InputBinding, ReaderInputTrigger) -> ReaderAction?,
         dispatch: (ReaderAction) -> Boolean,

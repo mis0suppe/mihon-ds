@@ -17,12 +17,9 @@ class ReaderInputHoldKeyDispatcher(
     private var active: ActiveHold? = null
 
     fun handleKeyEvent(event: KeyEvent): Boolean {
-        val binding = ReaderInputEventParser.keyBinding(event.keyCode, event.metaState)
-        val holdAction = resolve(binding, ReaderInputTrigger.HOLD) ?: return false
-
         return when (event.action) {
-            KeyEvent.ACTION_DOWN -> handleKeyDown(event, binding, holdAction)
-            KeyEvent.ACTION_UP -> handleKeyUp(binding)
+            KeyEvent.ACTION_DOWN -> handleKeyDown(event)
+            KeyEvent.ACTION_UP -> handleKeyUp(event.keyCode)
             else -> false
         }
     }
@@ -34,13 +31,12 @@ class ReaderInputHoldKeyDispatcher(
         active = null
     }
 
-    private fun handleKeyDown(
-        event: KeyEvent,
-        binding: InputBinding,
-        holdAction: ReaderAction,
-    ): Boolean {
+    private fun handleKeyDown(event: KeyEvent): Boolean {
+        if (active?.binding?.keyCode == event.keyCode || pending?.binding?.keyCode == event.keyCode) return true
+
+        val binding = ReaderInputEventParser.keyBinding(event.keyCode, event.metaState)
+        val holdAction = resolve(binding, ReaderInputTrigger.HOLD) ?: return false
         if (event.repeatCount > 0) return true
-        if (active?.binding == binding || pending?.binding == binding) return true
 
         pending?.job?.cancel()
         pending = PendingHold(
@@ -57,19 +53,23 @@ class ReaderInputHoldKeyDispatcher(
         return true
     }
 
-    private fun handleKeyUp(binding: InputBinding): Boolean {
-        val currentActive = active?.takeIf { it.binding == binding }
+    /**
+     * Matches by key code only: the modifier may already be released, so the binding of the key-up can differ from the
+     * one that started the hold.
+     */
+    private fun handleKeyUp(keyCode: Int): Boolean {
+        val currentActive = active?.takeIf { it.binding.keyCode == keyCode }
         if (currentActive != null) {
             stop(currentActive.action)
             active = null
             return true
         }
 
-        val currentPending = pending?.takeIf { it.binding == binding } ?: return false
+        val currentPending = pending?.takeIf { it.binding.keyCode == keyCode } ?: return false
         currentPending.job.cancel()
         pending = null
 
-        val pressAction = resolve(binding, ReaderInputTrigger.PRESS) ?: return true
+        val pressAction = resolve(currentPending.binding, ReaderInputTrigger.PRESS) ?: return true
         dispatch(pressAction)
         return true
     }
