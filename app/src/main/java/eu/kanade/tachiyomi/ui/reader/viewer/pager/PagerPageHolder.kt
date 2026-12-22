@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.ui.reader.viewer.pager
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
 import androidx.core.view.isVisible
 import eu.kanade.presentation.util.formattedMessage
@@ -10,43 +9,24 @@ import eu.kanade.tachiyomi.databinding.ReaderErrorBinding
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
-import eu.kanade.tachiyomi.ui.reader.panel.PanelDetectionInput
-import eu.kanade.tachiyomi.ui.reader.panel.PanelDetectionImage
-import eu.kanade.tachiyomi.ui.reader.panel.PanelPageKey
-import eu.kanade.tachiyomi.ui.reader.panel.PanelPageRenderVariant
-import eu.kanade.tachiyomi.ui.reader.panel.panelPageKey
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderProgressIndicator
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import okio.Buffer
 import okio.BufferedSource
 import tachiyomi.core.common.i18n.stringResource
-import tachiyomi.core.common.util.lang.launchIO
-import tachiyomi.core.common.util.lang.withIOContext
-import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
-
-private data class ProcessedPageImage(
-    val source: BufferedSource,
-    val renderVariant: PanelPageRenderVariant,
-)
-
-private data class LoadedPageImage(
-    val source: BufferedSource,
-    val detectionInput: PanelDetectionInput?,
-    val detectionUnavailableKey: PanelPageKey?,
-    val isAnimated: Boolean,
-    val background: Drawable?,
-)
 
 /**
  * View of the ViewPager that contains a page of a chapter.
@@ -113,7 +93,7 @@ class PagerPageHolder(
         val loader = page.chapter.pageLoader ?: return
 
         supervisorScope {
-            launchIO {
+            launch(Dispatchers.IO) {
                 loader.loadPage(page)
             }
             page.statusFlow.collectLatest { state ->
@@ -169,85 +149,50 @@ class PagerPageHolder(
         val streamFn = page.stream ?: return
 
         try {
-            val loadedImage = withIOContext {
-                val processedImage = streamFn().use { process(item, Buffer().readFrom(it)) }
-                val source = processedImage.source
+            val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
+            // Splitting, merging and sampling the background decode the image, which is CPU work
+            val (source, isAnimated, background) = withContext(Dispatchers.Default) {
+                val source = process(item, buffer)
                 val isAnimated = ImageUtil.isAnimatedAndSupported(source)
                 val background = if (!isAnimated && viewer.config.automaticBackground) {
                     ImageUtil.chooseBackground(context, source.peek().inputStream())
                 } else {
                     null
                 }
-                val shouldDetectPanels = !isAnimated && viewer.activity.isPanelReadingActive()
-                val detectionKey = if (shouldDetectPanels) {
-                    page.panelPageKey(processedImage.renderVariant)
-                } else {
-                    null
-                }
-                val detectionInput = detectionKey?.let { key ->
-                    val imageSize = ImageUtil.extractImageSize(source)
-                    PanelDetectionImage
-                        .fromSourceOrNull(source)
-                        ?.let { image ->
-                            PanelDetectionInput(
-                                key = key,
-                                imageWidth = imageSize.width,
-                                imageHeight = imageSize.height,
-                                image = image,
-                            )
-                        }
-                }
-                LoadedPageImage(
-                    source = source,
-                    detectionInput = detectionInput,
-                    detectionUnavailableKey = detectionKey.takeIf { detectionInput == null },
-                    isAnimated = isAnimated,
-                    background = background,
-                )
+                Triple(source, isAnimated, background)
             }
-            withUIContext {
-                if (!isAttachedToWindow) return@withUIContext
-                loadedImage.detectionInput?.let { detectionInput ->
-                    viewer.activity.panelReadingController.onPageImageReady(detectionInput)
-                }
-                loadedImage.detectionUnavailableKey?.let { key ->
-                    viewer.activity.panelReadingController.onPageDetectionUnavailable(key)
-                }
+            withContext(Dispatchers.Main) {
                 setImage(
-                    loadedImage.source,
-                    loadedImage.isAnimated,
+                    source,
+                    isAnimated,
                     Config(
                         zoomDuration = viewer.config.doubleTapAnimDuration,
-                        panelTransitionDuration = viewer.config.panelReadingTransitionDuration,
-                        panelFocusEffect = viewer.config.panelReadingFocusEffect,
-                        panelFocusStrength = viewer.config.panelReadingFocusStrength,
-                        panelPrimaryOverlay = viewer.config.panelReadingPrimaryOverlay,
                         minimumScaleType = viewer.config.imageScaleType,
                         cropBorders = viewer.config.imageCropBorders,
                         zoomStartPosition = viewer.config.imageZoomType,
                         landscapeZoom = viewer.config.landscapeZoom,
                     ),
                 )
-                if (!loadedImage.isAnimated) {
-                    pageBackground = loadedImage.background
+                if (!isAnimated) {
+                    pageBackground = background
                 }
                 removeErrorLayout()
             }
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
-            withUIContext {
+            withContext(Dispatchers.Main) {
                 setError(e)
             }
         }
     }
 
-    private fun process(page: ReaderPage, imageSource: BufferedSource): ProcessedPageImage {
+    private fun process(page: ReaderPage, imageSource: BufferedSource): BufferedSource {
         if (viewer.config.dualPageRotateToFit) {
             return rotateDualPage(imageSource)
         }
 
         if (!viewer.config.dualPageSplit) {
-            return ProcessedPageImage(imageSource, PanelPageRenderVariant.FULL)
+            return imageSource
         }
 
         if (page is InsertPage) {
@@ -256,7 +201,7 @@ class PagerPageHolder(
 
         val isDoublePage = ImageUtil.isWideImage(imageSource)
         if (!isDoublePage) {
-            return ProcessedPageImage(imageSource, PanelPageRenderVariant.FULL)
+            return imageSource
         }
 
         onPageSplit(page)
@@ -264,22 +209,17 @@ class PagerPageHolder(
         return splitInHalf(imageSource)
     }
 
-    private fun rotateDualPage(imageSource: BufferedSource): ProcessedPageImage {
+    private fun rotateDualPage(imageSource: BufferedSource): BufferedSource {
         val isDoublePage = ImageUtil.isWideImage(imageSource)
         return if (isDoublePage) {
             val rotation = if (viewer.config.dualPageRotateToFitInvert) -90f else 90f
-            val renderVariant = if (viewer.config.dualPageRotateToFitInvert) {
-                PanelPageRenderVariant.ROTATE_NEGATIVE_90
-            } else {
-                PanelPageRenderVariant.ROTATE_90
-            }
-            ProcessedPageImage(ImageUtil.rotateImage(imageSource, rotation), renderVariant)
+            ImageUtil.rotateImage(imageSource, rotation)
         } else {
-            ProcessedPageImage(imageSource, PanelPageRenderVariant.FULL)
+            imageSource
         }
     }
 
-    private fun splitInHalf(imageSource: BufferedSource): ProcessedPageImage {
+    private fun splitInHalf(imageSource: BufferedSource): BufferedSource {
         var side = when {
             viewer is L2RPagerViewer && page is InsertPage -> ImageUtil.Side.RIGHT
             viewer !is L2RPagerViewer && page is InsertPage -> ImageUtil.Side.LEFT
@@ -295,12 +235,7 @@ class PagerPageHolder(
             }
         }
 
-        val renderVariant = when (side) {
-            ImageUtil.Side.LEFT -> PanelPageRenderVariant.SPLIT_LEFT
-            ImageUtil.Side.RIGHT -> PanelPageRenderVariant.SPLIT_RIGHT
-        }
-
-        return ProcessedPageImage(ImageUtil.splitInHalf(imageSource, side), renderVariant)
+        return ImageUtil.splitInHalf(imageSource, side)
     }
 
     private fun onPageSplit(page: ReaderPage) {

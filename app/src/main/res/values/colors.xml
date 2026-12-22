@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="accent_blue">#54759E</color>
-    <color name="reader_background_dark">#FF000000</color>
+    <color name="splash">@color/accent_blue</color>
+
+    <color name="accent_blue">#0058A0</color>
+    <color name="icon_background">#FAFAFA</color>
 </resources>

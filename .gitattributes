@@ -6,7 +6,6 @@
 
 # Gradle wrapper
 *.jar binary
-*.tflite binary
 
 # Images
 *.webp binary

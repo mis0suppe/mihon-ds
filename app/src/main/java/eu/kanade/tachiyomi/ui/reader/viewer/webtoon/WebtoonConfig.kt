@@ -13,15 +13,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 /**
  * Configuration used by webtoon viewers.
  */
 class WebtoonConfig(
     scope: CoroutineScope,
-    readerPreferences: ReaderPreferences = Injekt.get(),
+    readerPreferences: ReaderPreferences,
 ) : ViewerConfig(readerPreferences, scope) {
 
     var themeChangedListener: (() -> Unit)? = null
@@ -37,73 +35,61 @@ class WebtoonConfig(
     var sidePadding = 0
         private set
 
-    var holdScrollForwardSpeed = ReaderPreferences.WEBTOON_HOLD_SCROLL_SPEED_DEFAULT
-        private set
-
-    var holdScrollBackwardSpeed = ReaderPreferences.WEBTOON_HOLD_SCROLL_SPEED_DEFAULT
-        private set
-
     var doubleTapZoom = true
         private set
 
     var doubleTapZoomChangedListener: ((Boolean) -> Unit)? = null
 
-    val theme = readerPreferences.readerTheme().get()
+    val theme = readerPreferences.readerTheme.get()
 
     init {
-        readerPreferences.cropBordersWebtoon()
+        readerPreferences.cropBordersWebtoon
             .register({ imageCropBorders = it }, { imagePropertyChangedListener?.invoke() })
 
-        readerPreferences.webtoonSidePadding()
+        readerPreferences.webtoonSidePadding
             .register({ sidePadding = it }, { imagePropertyChangedListener?.invoke() })
 
-        readerPreferences.webtoonHoldScrollForwardSpeed()
-            .register({ holdScrollForwardSpeed = it })
-
-        readerPreferences.webtoonHoldScrollBackwardSpeed()
-            .register({ holdScrollBackwardSpeed = it })
-
-        readerPreferences.navigationModeWebtoon()
+        readerPreferences.navigationModeWebtoon
             .register({ navigationMode = it }, { updateNavigation(it) })
 
-        readerPreferences.webtoonNavInverted()
+        readerPreferences.webtoonNavInverted
             .register({ tappingInverted = it }, { navigator.invertMode = it })
-        readerPreferences.webtoonNavInverted().changes()
+        readerPreferences.webtoonNavInverted.changes()
             .drop(1)
             .onEach { navigationModeChangedListener?.invoke() }
             .launchIn(scope)
 
-        readerPreferences.dualPageSplitWebtoon()
+        readerPreferences.dualPageSplitWebtoon
             .register({ dualPageSplit = it }, { imagePropertyChangedListener?.invoke() })
 
-        readerPreferences.dualPageInvertWebtoon()
+        readerPreferences.dualPageInvertWebtoon
             .register({ dualPageInvert = it }, { imagePropertyChangedListener?.invoke() })
 
-        readerPreferences.dualPageRotateToFitWebtoon()
+        readerPreferences.dualPageRotateToFitWebtoon
             .register(
                 { dualPageRotateToFit = it },
                 { imagePropertyChangedListener?.invoke() },
             )
 
-        readerPreferences.dualPageRotateToFitInvertWebtoon()
+        readerPreferences.dualPageRotateToFitInvertWebtoon
             .register(
                 { dualPageRotateToFitInvert = it },
                 { imagePropertyChangedListener?.invoke() },
             )
 
-        readerPreferences.webtoonDisableZoomOut()
+        readerPreferences.webtoonDisableZoomOut
             .register(
                 { zoomOutDisabled = it },
                 { zoomPropertyChangedListener?.invoke(it) },
             )
 
-        readerPreferences.webtoonDoubleTapZoomEnabled()
+        readerPreferences.webtoonDoubleTapZoomEnabled
             .register(
                 { doubleTapZoom = it },
                 { doubleTapZoomChangedListener?.invoke(it) },
             )
 
-        readerPreferences.readerTheme().changes()
+        readerPreferences.readerTheme.changes()
             .drop(1)
             .distinctUntilChanged()
             .onEach { themeChangedListener?.invoke() }

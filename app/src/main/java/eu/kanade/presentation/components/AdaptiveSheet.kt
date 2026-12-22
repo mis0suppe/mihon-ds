@@ -1,16 +1,13 @@
 package eu.kanade.presentation.components
 
-import android.app.Presentation
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.SecureFlagPolicy
 import cafe.adriel.voyager.core.annotation.InternalVoyagerApi
 import cafe.adriel.voyager.core.lifecycle.DisposableEffectIgnoringConfiguration
 import cafe.adriel.voyager.core.screen.Screen
@@ -31,7 +28,7 @@ fun NavigatorAdaptiveSheet(
         content = { sheetNavigator ->
             AdaptiveSheet(
                 onDismissRequest = onDismissRequest,
-                enableSwipeDismiss = enableSwipeDismiss(sheetNavigator),
+                enableImplicitDismiss = enableSwipeDismiss(sheetNavigator),
             ) {
                 ScreenTransition(
                     navigator = sheetNavigator,
@@ -66,18 +63,18 @@ fun NavigatorAdaptiveSheet(
 fun AdaptiveSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    enableSwipeDismiss: Boolean = true,
+    enableImplicitDismiss: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val isTabletUi = isTabletUi()
 
     Dialog(
         onDismissRequest = onDismissRequest,
-        properties = rememberDialogProperties(),
+        properties = dialogProperties,
     ) {
         AdaptiveSheetImpl(
             isTabletUi = isTabletUi,
-            enableSwipeDismiss = enableSwipeDismiss,
+            enableImplicitDismiss = enableImplicitDismiss,
             onDismissRequest = onDismissRequest,
             modifier = modifier,
         ) {
@@ -86,21 +83,7 @@ fun AdaptiveSheet(
     }
 }
 
-/**
- * Creates DialogProperties that are compatible with Presentation contexts.
- * In dual-screen mode, the context may be a Presentation (window type 2037),
- * which requires specific dialog properties to avoid "Window type mismatch" crashes.
- */
-@Composable
-private fun rememberDialogProperties(): DialogProperties {
-    val context = LocalContext.current
-    val isPresentationContext = context is Presentation
-
-    return DialogProperties(
-        usePlatformDefaultWidth = false,
-        decorFitsSystemWindows = true,
-        // Allow the dialog to work in Presentation contexts by not enforcing secure flags
-        // that could conflict with the overlay window type
-        securePolicy = if (isPresentationContext) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit,
-    )
-}
+private val dialogProperties = DialogProperties(
+    usePlatformDefaultWidth = false,
+    decorFitsSystemWindows = true,
+)

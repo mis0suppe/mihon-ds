@@ -203,7 +203,6 @@
     <string name="pref_firebase">ခွဲခြမ်းစိတ်ဖြာမှုနှင့် ခရပ်စ်လော့ဂ်များ</string>
     <string name="secure_screen">ကာကွယ်ထားသော စခရင်</string>
     <string name="secure_screen_summary">လုံခြုံသော စခရင်သည် အက်ပ်များကို ပြောင်းလဲသည့်အခါ အက်ပ်အကြောင်းအရာများကို ဖုံးကွယ်ပေးပြီး စခရင်ရှော့များကို ပိတ်ဆို့ပါမည်။</string>
-    <string name="parental_controls_info">ဒါက တရားမဝင်တဲ့ ဒါမှမဟုတ် မှားယွင်းစွာ သတ်မှတ်ထားတဲ့ တိုးချဲ့ပလပ်အင်တွေက အက်ပ်ထဲမှာ လိင်ပိုင်းဆိုင်ရာ အကြောင်းအရာတွေ ပေါ်လာတာကို တားမရနိုင်ပါဘူး။</string>
     <string name="firebase_summary">ခရပ်စ်လော့ဂ်များနှင့် ခွဲခြမ်းစိတ်ဖြာမှုဒေတာများကို ပေးပို့ခြင်းဖြင့် ပြဿနာများကို ဖော်ထုတ်ပြီး ပြင်ဆင်နိုင်မည်ဖြစ်ပြီး စွမ်းဆောင်ရည်ကို တိုးတက်စေကာ သုံးစွဲသူများ၏ လိုအပ်ချက်များနှင့် ပိုမိုသက်ဆိုင်သော အနာဂတ် အပ်ဒိတ်များကို ပြုလုပ်နိုင်မည်ဖြစ်သည်။\"</string>
     <string name="ext_confirm_remove">ဖယ်ရှားမည်လား</string>
     <string name="pref_chapter_swipe_start">ဘယ်ဘက်သို့ ပွတ်ဆွဲရန်</string>
@@ -217,8 +216,6 @@
     <string name="lock_always">ဘာဖြစ်ဖြစ်</string>
     <string name="lock_never">ဘယ်တော့မှ</string>
     <string name="hide_notification_content">အကြောင်းကြားချက်များကို ပိတ်ပါ</string>
-    <string name="pref_category_nsfw_content">NSFW (18+) ရင်းမြစ်များ</string>
-    <string name="pref_show_nsfw_source">ရင်းမြစ်များနှင့် တိုးချဲ့မှုများ စာရင်းတွင် ပြသရန်</string>
     <string name="relative_time_today">ယနေ့</string>
     <string name="update_never">ပိတ်သည်</string>
     <string name="update_12hour">၁၂နာရီတိုင်း</string>
@@ -252,22 +249,13 @@
     <string name="extension_api_error">ရယူခြင်း ကျရှုံးသွားသည်</string>
     <string name="ext_info_version">ဗာရှင်း</string>
     <string name="ext_info_language">ဘာသာစကား</string>
-    <string name="ext_info_age_rating">အသက်အကန့်အသတ်</string>
     <string name="ext_permission_install_apps_warning">ထည့်သွင်းရန် ခွင့်ပြုချက်လိုအပ်သည်။</string>
-    <string name="ext_nsfw_short">၁၈+</string>
     <string name="ext_install_service_notif">ထည့်သွင်းနေဆဲ…</string>
-    <string name="ext_nsfw_warning">ဤတွင် လိင်ပိုင်းဆိုင်ရာ အကြောင်းအရာများ (၁၈+နှစ်အထက်သာ သင့်လျော်သော) ပါဝင်နိုင်ပါသည်။</string>
-    <string name="action_add_repo">repo ထည့်သွင်းရန်</string>
-    <string name="error_repo_exists">repo ရှိပြီးသားဖြစ်သည်၊</string>
-    <string name="action_delete_repo">ဖျက်မည်။</string>
-    <string name="action_replace_repo">အစားထိုးမည်</string>
     <string name="pref_fullscreen">မျက်နှာပြင်အပြည့်</string>
     <string name="pref_flash_style_black">အမည်း</string>
     <string name="pref_flash_style_white">အဖြူ</string>
     <string name="pref_flash_style_white_black">အဖြူအမည်း</string>
     <string name="pref_show_page_number">စာမျက်နှာနံပါတ် ပြပါ။</string>
-    <string name="delete_repo_confirmation">\"%s\"ကို ဖျက်လိုပါသလား?</string>
-    <string name="add_repo_confirmation">\"%s\" ထည့်သွင်းလိုပါသလား?</string>
     <string name="pref_library_update_interval">အလိုအလျောက် အပ်ဒိတ်များ</string>
     <string name="landscape">ရှုခင်း</string>
     <string name="portrait">ပုံတူ</string>
@@ -284,14 +272,9 @@
     <string name="ext_obsolete">အသုံးပြု၍မရ</string>
     <string name="ext_trust">ယုံကြည်ရန်</string>
     <string name="untrusted_extension">မယုံကြည်ရသေးသော အစိတ်အပိုင်းများ</string>
-    <string name="label_add_repo_input">စုစည်းမှုများ၏ URL</string>
-    <string name="label_extension_repos">Extension စုစည်းရာ</string>
-    <string name="information_empty_repos">သင့်မှာ extension ထည့်ရန် စုစည်းမှုများ မထည့်ရသေးပါ။</string>
-    <string name="invalid_repo_name">အသုံးပြုမရသော စုစည်းမှုများ၏ URL</string>
     <string name="restrictions">ကန့်သက်ထားခြင်း %s</string>
     <string name="network_not_metered">ကန့်သက်မထားသော ကွန်ရက်ပေါ်တွင်သာ</string>
     <string name="ext_uninstall">သင့်ဖုန်းမှ ဖယ်ရှားရန်</string>
     <string name="theme_monet">Dynamic</string>
-    <string name="label_donate">လှူဒါန်း</string>
     <string name="label_auto">အလိုအလျောက်</string>
 </resources>

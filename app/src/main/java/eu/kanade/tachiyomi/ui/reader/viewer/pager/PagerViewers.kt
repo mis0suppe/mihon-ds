@@ -28,15 +28,15 @@ class R2LPagerViewer(activity: ReaderActivity) : PagerViewer(activity) {
     /**
      * Moves to the next page. On a R2L pager the next page is the one at the left.
      */
-    override fun moveToNext(): Boolean {
-        return moveLeft(activity::loadNextChapter)
+    override fun moveToNext() {
+        moveLeft()
     }
 
     /**
      * Moves to the previous page. On a R2L pager the previous page is the one at the right.
      */
-    override fun moveToPrevious(): Boolean {
-        return moveRight(activity::loadPreviousChapter)
+    override fun moveToPrevious() {
+        moveRight()
     }
 }
 

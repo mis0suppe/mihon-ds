@@ -11,6 +11,7 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import androidx.annotation.AttrRes
 import androidx.annotation.CallSuper
@@ -18,7 +19,6 @@ import androidx.annotation.StyleRes
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.os.postDelayed
 import androidx.core.view.isVisible
-import coil3.BitmapImage
 import coil3.asDrawable
 import coil3.dispose
 import coil3.imageLoader
@@ -34,26 +34,21 @@ import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.EASE_IN_OUT
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.EASE_OUT_QUAD
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView.SCALE_TYPE_CENTER_INSIDE
 import com.github.chrisbanes.photoview.PhotoView
-import eu.kanade.domain.base.BasePreferences
+import eu.kanade.tachiyomi.data.coil.ImageDecoder
 import eu.kanade.tachiyomi.data.coil.cropBorders
-import eu.kanade.tachiyomi.data.coil.customDecoder
-import eu.kanade.tachiyomi.ui.reader.panel.PanelFocusEffect
-import eu.kanade.tachiyomi.ui.reader.panel.ReaderPanel
-import eu.kanade.tachiyomi.ui.reader.panel.PanelReadingSettings
-import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonSubsamplingImageView
+import eu.kanade.tachiyomi.data.coil.webtoonStrips
+import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonStripImageView
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.view.isVisibleOnScreen
 import okio.BufferedSource
 import tachiyomi.core.common.util.system.ImageUtil
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 /**
  * A wrapper view for showing page image.
  *
  * Animated image will be drawn by [PhotoView] while [SubsamplingScaleImageView] will take non-animated image.
  *
- * @param isWebtoon if true, [WebtoonSubsamplingImageView] will be used instead of [SubsamplingScaleImageView]
+ * @param isWebtoon if true, [WebtoonStripImageView] will be used instead of [SubsamplingScaleImageView]
  * and [AppCompatImageView] will be used instead of [PhotoView]
  */
 open class ReaderPageImageView @JvmOverloads constructor(
@@ -64,20 +59,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
     private val isWebtoon: Boolean = false,
 ) : FrameLayout(context, attrs, defStyleAttrs, defStyleRes) {
 
-    private val alwaysDecodeLongStripWithSSIV by lazy {
-        Injekt.get<BasePreferences>().alwaysDecodeLongStripWithSSIV().get()
-    }
-
     private var pageView: View? = null
-    private var panelHighlightOverlay: PanelHighlightOverlay? = null
-    private var pendingPanelFocus: ReaderPanel? = null
-    private var currentPanelFocus: ReaderPanel? = null
-    private var panelMapPanels: List<ReaderPanel> = emptyList()
-    private var panelMapActivePanelId: String? = null
-    private var panelMapShowNumbers: Boolean = false
-    private var panelMapOnPanelTap: ((Int) -> Unit)? = null
-    private var panelOverlayMode = PanelOverlayMode.NONE
-    private var imageRequestDisposable: Disposable? = null
+
+    private var stripRequest: Disposable? = null
 
     private var config: Config? = null
 
@@ -95,11 +79,6 @@ open class ReaderPageImageView @JvmOverloads constructor(
     open fun onImageLoaded() {
         onImageLoaded?.invoke()
         background = pageBackground
-        pendingPanelFocus?.let {
-            focusOnPanel(it, animate = false)
-            pendingPanelFocus = null
-        }
-        refreshPanelOverlay()
     }
 
     @CallSuper
@@ -166,7 +145,6 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     fun setImage(drawable: Drawable, config: Config) {
-        cancelImageRequest()
         this.config = config
         if (drawable is Animatable) {
             prepareAnimatedImageView()
@@ -178,24 +156,30 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     fun setImage(source: BufferedSource, isAnimated: Boolean, config: Config) {
-        cancelImageRequest()
         this.config = config
         if (isAnimated) {
             prepareAnimatedImageView()
             setAnimatedImage(source, config)
+        } else if (isWebtoon) {
+            prepareStripImageView()
+            setStripImage(source, config)
         } else {
             prepareNonAnimatedImageView()
             setNonAnimatedImage(source, config)
         }
     }
 
-    fun recycle() = pageView?.let {
-        cancelImageRequest()
-        when (it) {
-            is SubsamplingScaleImageView -> it.recycle()
-            is AppCompatImageView -> it.dispose()
+    fun recycle() {
+        stripRequest?.dispose()
+        stripRequest = null
+        pageView?.let {
+            when (it) {
+                is SubsamplingScaleImageView -> it.recycle()
+                is AppCompatImageView -> it.dispose()
+                is WebtoonStripImageView -> it.recycle()
+            }
+            it.isVisible = false
         }
-        it.isVisible = false
     }
 
     /**
@@ -252,220 +236,29 @@ open class ReaderPageImageView @JvmOverloads constructor(
         }
     }
 
-    fun focusOnPanel(panel: ReaderPanel, animate: Boolean = true) {
-        currentPanelFocus = panel
-        showFocusedPanelOverlay(panel)
-        val view = pageView as? SubsamplingScaleImageView ?: return
-        if (!view.isReady) {
-            pendingPanelFocus = panel
-            return
-        }
-
-        if (panel.width <= 0f || panel.height <= 0f || view.width <= 0 || view.height <= 0) return
-
-        view.setPanelFocusPanLimit(enabled = true)
-
-        val focus = PanelFocusCalculator.calculateFocus(
-            viewWidth = view.width,
-            viewHeight = view.height,
-            imageWidth = view.sWidth,
-            imageHeight = view.sHeight,
-            panelLeft = panel.bounds.left,
-            panelTop = panel.bounds.top,
-            panelRight = panel.bounds.right,
-            panelBottom = panel.bounds.bottom,
-            minScale = view.minScale,
-            maxScale = view.maxScale,
-            allowOverpan = true,
-        )
-        val targetCenter = PointF(focus.centerX, focus.centerY)
-        val duration = config
-            ?.panelTransitionDuration
-            ?.getSystemScaledDuration(allowZero = true)
-            ?.toLong()
-            ?: 250L
-
-        if (animate && duration > 0L) {
-            view.animateScaleAndCenter(focus.scale, targetCenter)!!
-                .withDuration(duration)
-                .withEasing(EASE_IN_OUT_QUAD)
-                .withInterruptible(true)
-                .start()
-            refreshPanelOverlayAfterFocusMovement(duration)
-        } else {
-            view.setScaleAndCenter(focus.scale, targetCenter)
-            refreshPanelOverlayAfterFocusMovement(0L)
-        }
-    }
-
-    fun clearPanelFocus() {
-        currentPanelFocus = null
-        pendingPanelFocus = null
-        (pageView as? SubsamplingScaleImageView)?.setPanelFocusPanLimit(enabled = false)
-        clearPanelOverlay()
-    }
-
-    fun applyPanelReadingDisplayConfig(
-        panelTransitionDuration: Int,
-        panelFocusEffect: PanelFocusEffect,
-        panelFocusStrength: Int,
-        panelPrimaryOverlay: Boolean = true,
-    ) {
-        val currentConfig = config ?: return
-        config = currentConfig.copy(
-            panelTransitionDuration = PanelReadingSettings.normalizeTransitionMillis(panelTransitionDuration),
-            panelFocusEffect = panelFocusEffect,
-            panelFocusStrength = PanelReadingSettings.normalizeFocusStrength(panelFocusStrength),
-            panelPrimaryOverlay = panelPrimaryOverlay,
-        )
-        refreshPanelOverlay()
-    }
-
-    fun highlightPanel(panel: ReaderPanel?) {
-        if (panel == null) {
-            clearPanelOverlay()
-            return
-        }
-
-        showPanelMap(
-            panels = listOf(panel),
-            activePanel = panel,
-            showNumbers = false,
-            onPanelTap = null,
-        )
-    }
-
-    fun showPanelMap(
-        panels: List<ReaderPanel>,
-        activePanel: ReaderPanel?,
-        showNumbers: Boolean = true,
-        onPanelTap: ((Int) -> Unit)? = null,
-    ) {
-        panelMapPanels = panels
-        panelMapActivePanelId = activePanel?.id
-        panelMapShowNumbers = showNumbers
-        panelMapOnPanelTap = onPanelTap
-        panelOverlayMode = PanelOverlayMode.MAP
-        refreshPanelOverlay()
-    }
-
-    private fun showFocusedPanelOverlay(panel: ReaderPanel) {
-        panelMapPanels = listOf(panel)
-        panelMapActivePanelId = panel.id
-        panelMapShowNumbers = false
-        panelMapOnPanelTap = null
-        panelOverlayMode = PanelOverlayMode.FOCUS
-        refreshPanelOverlay()
-    }
-
-    private fun clearPanelOverlay() {
-        panelMapPanels = emptyList()
-        panelMapActivePanelId = null
-        panelMapShowNumbers = false
-        panelMapOnPanelTap = null
-        panelOverlayMode = PanelOverlayMode.NONE
-        panelHighlightOverlay?.panelRegions = emptyList()
-        panelHighlightOverlay?.onPanelClick = null
-        panelHighlightOverlay?.isVisible = false
-    }
-
-    private fun refreshPanelOverlay() {
-        if (panelMapPanels.isEmpty() || shouldHidePrimaryFocusOverlay()) {
-            panelHighlightOverlay?.panelRegions = emptyList()
-            panelHighlightOverlay?.isVisible = false
-            return
-        }
-
-        val overlay = panelHighlightOverlay ?: PanelHighlightOverlay(context).also {
-            panelHighlightOverlay = it
-            addView(it, MATCH_PARENT, MATCH_PARENT)
-        }
-        overlay.focusEffect = config?.panelFocusEffect ?: PanelFocusEffect.DARKEN
-        overlay.focusStrength = config?.panelFocusStrength ?: PanelReadingSettings.PANEL_FOCUS_STRENGTH_DEFAULT
-
-        val activePanelId = panelMapActivePanelId
-        val regions = panelMapPanels.mapIndexedNotNull { index, panel ->
-            val bounds = sourcePanelToViewRect(panel) ?: return@mapIndexedNotNull null
-            PanelHighlightOverlay.PanelRegion(
-                panelIndex = index,
-                number = if (panelMapShowNumbers) index + 1 else null,
-                bounds = bounds,
-                active = panel.id == activePanelId,
-            )
-        }
-        overlay.panelRegions = regions
-        overlay.onPanelClick = panelMapOnPanelTap
-        overlay.isVisible = regions.isNotEmpty()
-        overlay.bringToFront()
-    }
-
-    private fun shouldHidePrimaryFocusOverlay(): Boolean {
-        return panelOverlayMode == PanelOverlayMode.FOCUS && config?.panelPrimaryOverlay == false
-    }
-
-    private fun refreshPanelOverlayAfterFocusMovement(duration: Long) {
-        post { refreshPanelOverlay() }
-        if (duration > 0L) {
-            handler?.postDelayed(
-                { refreshPanelOverlay() },
-                duration + PANEL_FOCUS_OVERLAY_SETTLE_DELAY_MS,
-            )
-        }
-    }
-
-    private fun sourcePanelToViewRect(panel: ReaderPanel): RectF? {
-        val view = pageView as? SubsamplingScaleImageView ?: return null
-        if (!view.isReady) return null
-
-        val topLeft = view.sourceToViewCoord(panel.bounds.left, panel.bounds.top) ?: return null
-        val bottomRight = view.sourceToViewCoord(panel.bounds.right, panel.bounds.bottom) ?: return null
-
-        return RectF(topLeft.x, topLeft.y, bottomRight.x, bottomRight.y)
-    }
-
     private fun prepareNonAnimatedImageView() {
         if (pageView is SubsamplingScaleImageView) return
         removeView(pageView)
 
-        pageView = if (isWebtoon) {
-            WebtoonSubsamplingImageView(context)
-        } else {
-            SubsamplingScaleImageView(context)
-        }.apply {
+        pageView = SubsamplingScaleImageView(context).apply {
             setMaxTileSize(ImageUtil.hardwareBitmapThreshold)
             setDoubleTapZoomStyle(SubsamplingScaleImageView.ZOOM_FOCUS_CENTER)
-            setPanelFocusPanLimit(enabled = false)
+            setPanLimit(SubsamplingScaleImageView.PAN_LIMIT_INSIDE)
             setMinimumTileDpi(180)
             setOnStateChangedListener(
                 object : SubsamplingScaleImageView.OnStateChangedListener {
                     override fun onScaleChanged(newScale: Float, origin: Int) {
                         this@ReaderPageImageView.onScaleChanged(newScale)
-                        refreshPanelOverlay()
                     }
 
                     override fun onCenterChanged(newCenter: PointF?, origin: Int) {
-                        refreshPanelOverlay()
+                        // Not used
                     }
                 },
             )
             setOnClickListener { this@ReaderPageImageView.onViewClicked() }
-            addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
-                val shouldRefresh = PanelFocusCalculator.shouldRefreshForViewportChange(
-                    oldWidth = oldRight - oldLeft,
-                    oldHeight = oldBottom - oldTop,
-                    newWidth = right - left,
-                    newHeight = bottom - top,
-                )
-                if (!shouldRefresh) return@addOnLayoutChangeListener
-
-                post {
-                    currentPanelFocus?.let { focusOnPanel(it, animate = false) }
-                    refreshPanelOverlay()
-                }
-            }
         }
         addView(pageView, MATCH_PARENT, MATCH_PARENT)
-        panelHighlightOverlay?.bringToFront()
     }
 
     private fun SubsamplingScaleImageView.setupZoom(config: Config?) {
@@ -479,16 +272,6 @@ open class ReaderPageImageView @JvmOverloads constructor(
             ZoomStartPosition.CENTER -> setScaleAndCenter(scale, center)
             null -> {}
         }
-    }
-
-    private fun SubsamplingScaleImageView.setPanelFocusPanLimit(enabled: Boolean) {
-        setPanLimit(
-            if (enabled) {
-                SubsamplingScaleImageView.PAN_LIMIT_CENTER
-            } else {
-                SubsamplingScaleImageView.PAN_LIMIT_INSIDE
-            },
-        )
     }
 
     private fun setNonAnimatedImage(
@@ -519,43 +302,59 @@ open class ReaderPageImageView @JvmOverloads constructor(
                 isVisible = true
             }
             is BufferedSource -> {
-                if (!isWebtoon || alwaysDecodeLongStripWithSSIV) {
-                    setHardwareConfig(ImageUtil.canUseHardwareBitmap(data))
-                    setImage(ImageSource.inputStream(data.inputStream()))
-                    isVisible = true
-                    return@apply
-                }
-
-                ImageRequest.Builder(context)
-                    .data(data)
-                    .memoryCachePolicy(CachePolicy.DISABLED)
-                    .diskCachePolicy(CachePolicy.DISABLED)
-                    .target(
-                        onSuccess = { result ->
-                            val image = result as BitmapImage
-                            setImage(ImageSource.bitmap(image.bitmap))
-                            isVisible = true
-                        },
-                    )
-                    .listener(
-                        onError = { _, result ->
-                            onImageLoadError(result.throwable)
-                        },
-                    )
-                    .size(ViewSizeResolver(this@ReaderPageImageView))
-                    .precision(Precision.INEXACT)
-                    .cropBorders(config.cropBorders)
-                    .customDecoder(true)
-                    .crossfade(false)
-                    .build()
-                    .let { request ->
-                        imageRequestDisposable = context.imageLoader.enqueue(request)
-                    }
+                setHardwareConfig(ImageUtil.canUseHardwareBitmap(data))
+                setImage(ImageSource.inputStream(data.inputStream()))
+                isVisible = true
             }
             else -> {
                 throw IllegalArgumentException("Not implemented for class ${data::class.simpleName}")
             }
         }
+    }
+
+    private fun prepareStripImageView() {
+        if (pageView is WebtoonStripImageView) return
+        removeView(pageView)
+
+        pageView = WebtoonStripImageView(context)
+        addView(pageView, MATCH_PARENT, WRAP_CONTENT)
+    }
+
+    private fun setStripImage(data: BufferedSource, config: Config) {
+        val view = pageView as? WebtoonStripImageView ?: return
+        view.onReload = { requestStrips(view, data, config, isReload = true) }
+        requestStrips(view, data, config, isReload = false)
+    }
+
+    private fun requestStrips(view: WebtoonStripImageView, data: BufferedSource, config: Config, isReload: Boolean) {
+        // A recycled view is reused for another page, where a request still running for the old one must not land
+        stripRequest?.dispose()
+        stripRequest = ImageRequest.Builder(context)
+            // Peeking leaves the data whole for decoding again after the strips were freed off screen
+            .data(data.peek())
+            .memoryCachePolicy(CachePolicy.DISABLED)
+            .diskCachePolicy(CachePolicy.DISABLED)
+            .target(
+                onSuccess = { result ->
+                    view.setImage(result as ImageDecoder.StripsImage)
+                    if (!isReload) {
+                        view.isVisible = true
+                        onImageLoaded()
+                    }
+                },
+            )
+            .listener(
+                onError = { _, result ->
+                    onImageLoadError(result.throwable)
+                },
+            )
+            .size(ViewSizeResolver(this))
+            .precision(Precision.INEXACT)
+            .cropBorders(config.cropBorders)
+            .webtoonStrips(true)
+            .crossfade(false)
+            .build()
+            .let(context.imageLoader::enqueue)
     }
 
     private fun prepareAnimatedImageView() {
@@ -595,7 +394,6 @@ open class ReaderPageImageView @JvmOverloads constructor(
             }
         }
         addView(pageView, MATCH_PARENT, MATCH_PARENT)
-        panelHighlightOverlay?.bringToFront()
     }
 
     private fun setAnimatedImage(
@@ -626,16 +424,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
             )
             .crossfade(false)
             .build()
-        imageRequestDisposable = context.imageLoader.enqueue(request)
+        context.imageLoader.enqueue(request)
     }
 
-    private fun cancelImageRequest() {
-        imageRequestDisposable?.dispose()
-        imageRequestDisposable = null
-    }
-
-    private fun Int.getSystemScaledDuration(allowZero: Boolean = false): Int {
-        if (allowZero && this <= 0) return 0
+    private fun Int.getSystemScaledDuration(): Int {
         return (this * context.animatorDurationScale).toInt().coerceAtLeast(1)
     }
 
@@ -644,10 +436,6 @@ open class ReaderPageImageView @JvmOverloads constructor(
      */
     data class Config(
         val zoomDuration: Int,
-        val panelTransitionDuration: Int = zoomDuration,
-        val panelFocusEffect: PanelFocusEffect = PanelFocusEffect.DARKEN,
-        val panelFocusStrength: Int = PanelReadingSettings.PANEL_FOCUS_STRENGTH_DEFAULT,
-        val panelPrimaryOverlay: Boolean = true,
         val minimumScaleType: Int = SCALE_TYPE_CENTER_INSIDE,
         val cropBorders: Boolean = false,
         val zoomStartPosition: ZoomStartPosition = ZoomStartPosition.CENTER,
@@ -659,38 +447,6 @@ open class ReaderPageImageView @JvmOverloads constructor(
         CENTER,
         RIGHT,
     }
-
-    private enum class PanelOverlayMode {
-        NONE,
-        FOCUS,
-        MAP,
-    }
-
-    /**
-     * Check if the image is zoomed in
-     */
-    fun isZoomed(): Boolean {
-        return (pageView as? SubsamplingScaleImageView)?.let { it.scale > 1f } == true
-    }
-
-    /**
-     * Pan the image by the specified delta
-     */
-    fun panBy(dx: Float, dy: Float) {
-        (pageView as? SubsamplingScaleImageView)?.scrollBy(dx.toInt(), dy.toInt())
-    }
-
-    /**
-     * Reset zoom to fit screen
-     */
-    fun resetZoom() {
-        (pageView as? SubsamplingScaleImageView)?.let {
-            if (it.isReady) {
-                it.setScaleAndCenter(it.minScale, PointF(it.sWidth / 2f, it.sHeight / 2f))
-            }
-        }
-    }
 }
 
 private const val MAX_ZOOM_SCALE = 5F
-private const val PANEL_FOCUS_OVERLAY_SETTLE_DELAY_MS = 80L

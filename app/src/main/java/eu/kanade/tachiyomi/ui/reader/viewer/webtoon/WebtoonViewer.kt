@@ -11,62 +11,29 @@ import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.WebtoonLayoutManager
-import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
-import eu.kanade.tachiyomi.ui.reader.input.ReaderAction
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
-import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
+import mihon.app.di.appGraph
 import tachiyomi.core.common.util.system.logcat
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
-import uy.kohesive.injekt.injectLazy
 import kotlin.math.max
 import kotlin.math.min
-
-internal enum class WebtoonReaderActionRoute {
-    SCROLL_DOWN,
-    SCROLL_UP,
-    FAST_SCROLL_DOWN,
-    FAST_SCROLL_UP,
-    HOLD_SCROLL_DOWN,
-    HOLD_SCROLL_UP,
-}
-
-internal fun webtoonReaderActionRoute(action: ReaderAction): WebtoonReaderActionRoute? {
-    return when (action) {
-        ReaderAction.NEXT,
-        ReaderAction.SCROLL_DOWN,
-        -> WebtoonReaderActionRoute.SCROLL_DOWN
-        ReaderAction.PREVIOUS,
-        ReaderAction.SCROLL_UP,
-        -> WebtoonReaderActionRoute.SCROLL_UP
-        ReaderAction.FAST_SCROLL_DOWN -> WebtoonReaderActionRoute.FAST_SCROLL_DOWN
-        ReaderAction.FAST_SCROLL_UP -> WebtoonReaderActionRoute.FAST_SCROLL_UP
-        ReaderAction.HOLD_SCROLL_DOWN -> WebtoonReaderActionRoute.HOLD_SCROLL_DOWN
-        ReaderAction.HOLD_SCROLL_UP -> WebtoonReaderActionRoute.HOLD_SCROLL_UP
-        else -> null
-    }
-}
 
 /**
  * Implementation of a [Viewer] to display pages with a [RecyclerView].
  */
 class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = true) : Viewer {
 
-    val downloadManager: DownloadManager by injectLazy()
+    val graph by lazy { activity.appGraph }
+    val downloadManager by lazy { graph.downloadManager }
+    val readerPreferences by lazy { graph.readerPreferences }
 
     private val scope = MainScope()
-    private var holdScrollJob: Job? = null
 
     /**
      * Recycler view used by this viewer.
@@ -91,25 +58,22 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
     /**
      * Configuration used by this viewer, like allow taps, or crop image borders.
      */
-    val config = WebtoonConfig(scope)
+    val config = WebtoonConfig(scope, readerPreferences)
 
     /**
      * Adapter of the recycler view.
      */
-    val adapter = WebtoonAdapter(this)
+    private val adapter = WebtoonAdapter(this)
 
     /**
      * Currently active item. It can be a chapter page or a chapter transition.
      */
     private var currentPage: Any? = null
 
-    private val threshold: Int =
-        Injekt.get<ReaderPreferences>()
-            .readerHideThreshold()
-            .get()
-            .threshold
+    private val threshold: Int by lazy { readerPreferences.readerHideThreshold.get().threshold }
 
     init {
+        recycler.sidePaddingPercent = config.sidePadding
         recycler.setItemViewCacheSize(RECYCLER_VIEW_CACHE_SIZE)
         recycler.isVisible = false // Don't let the recycler layout yet
         recycler.layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
@@ -173,6 +137,7 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         }
 
         config.imagePropertyChangedListener = {
+            recycler.sidePaddingPercent = config.sidePadding
             refreshAdapter()
         }
 
@@ -229,7 +194,6 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      */
     override fun destroy() {
         super.destroy()
-        holdScrollJob?.cancel()
         scope.cancel()
     }
 
@@ -249,7 +213,7 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
             val nextItem = adapter.items.getOrNull(adapter.items.size - 1)
             val transitionChapter = (nextItem as? ChapterTransition.Next)?.to ?: (nextItem as?ReaderPage)?.chapter
             if (transitionChapter != null) {
-                logcat { "Requesting to preload chapter ${transitionChapter.chapter.chapter_number}" }
+                logcat { "Requesting to preload chapter ${transitionChapter.chapter.chapterNumber}" }
                 activity.requestPreloadChapter(transitionChapter)
             }
         }
@@ -298,22 +262,6 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         }
     }
 
-    /**
-     * Tells this viewer to move to the next page/pair.
-     */
-    override fun moveToNext(): Boolean {
-        scrollDown()
-        return true
-    }
-
-    /**
-     * Tells this viewer to move to the previous page/pair.
-     */
-    override fun moveToPrevious(): Boolean {
-        scrollUp()
-        return true
-    }
-
     fun onScrolled(pos: Int? = null) {
         val position = pos ?: layoutManager.findLastEndVisibleItemPosition()
         val item = adapter.items.getOrNull(position)
@@ -330,27 +278,23 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
     /**
      * Scrolls up by [scrollDistance].
      */
-    private fun scrollUp(multiplier: Int = 1): Boolean {
-        val distance = -scrollDistance * multiplier
+    private fun scrollUp() {
         if (config.usePageTransitions) {
-            recycler.smoothScrollBy(0, distance)
+            recycler.smoothScrollBy(0, -scrollDistance)
         } else {
-            recycler.scrollBy(0, distance)
+            recycler.scrollBy(0, -scrollDistance)
         }
-        return true
     }
 
     /**
      * Scrolls down by [scrollDistance].
      */
-    private fun scrollDown(multiplier: Int = 1): Boolean {
-        val distance = scrollDistance * multiplier
+    private fun scrollDown() {
         if (config.usePageTransitions) {
-            recycler.smoothScrollBy(0, distance)
+            recycler.smoothScrollBy(0, scrollDistance)
         } else {
-            recycler.scrollBy(0, distance)
+            recycler.scrollBy(0, scrollDistance)
         }
-        return true
     }
 
     /**
@@ -391,80 +335,12 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         return true
     }
 
-    override fun handleReaderAction(action: ReaderAction): Boolean {
-        return when (webtoonReaderActionRoute(action)) {
-            WebtoonReaderActionRoute.SCROLL_DOWN -> scrollDown()
-            WebtoonReaderActionRoute.SCROLL_UP -> scrollUp()
-            WebtoonReaderActionRoute.FAST_SCROLL_DOWN -> scrollDown(multiplier = 3)
-            WebtoonReaderActionRoute.FAST_SCROLL_UP -> scrollUp(multiplier = 3)
-            WebtoonReaderActionRoute.HOLD_SCROLL_DOWN -> startHoldScroll(direction = 1)
-            WebtoonReaderActionRoute.HOLD_SCROLL_UP -> startHoldScroll(direction = -1)
-            null -> false
-        }
-    }
-
-    override fun stopReaderAction(action: ReaderAction): Boolean {
-        return when (webtoonReaderActionRoute(action)) {
-            WebtoonReaderActionRoute.HOLD_SCROLL_DOWN,
-            WebtoonReaderActionRoute.HOLD_SCROLL_UP,
-            -> {
-                holdScrollJob?.cancel()
-                holdScrollJob = null
-                true
-            }
-            else -> false
-        }
-    }
-
-    private fun startHoldScroll(direction: Int): Boolean {
-        holdScrollJob?.cancel()
-        holdScrollJob = scope.launch {
-            var remainder = 0f
-            while (isActive) {
-                val speedPercent = if (direction > 0) {
-                    config.holdScrollForwardSpeed
-                } else {
-                    config.holdScrollBackwardSpeed
-                }
-                val distance = direction * scrollDistance * (speedPercent / 100f) *
-                    (HOLD_SCROLL_FRAME_MILLIS / 1_000f) + remainder
-                val roundedDistance = distance.toInt()
-                remainder = distance - roundedDistance
-                if (roundedDistance != 0) {
-                    recycler.scrollBy(0, roundedDistance)
-                }
-                delay(HOLD_SCROLL_FRAME_MILLIS)
-            }
-        }
-        return true
-    }
-
     /**
      * Called from the containing activity when a generic motion [event] is received. It should
      * return true if the event was handled, false otherwise.
      */
     override fun handleGenericMotionEvent(event: MotionEvent): Boolean {
         return false
-    }
-
-    override fun handleExternalScroll(dy: Float) {
-        recycler.scrollBy(0, dy.toInt())
-    }
-
-    override fun handleExternalFling(velocityY: Float) {
-        recycler.fling(0, -velocityY.toInt())
-    }
-
-    override fun handleExternalScale(scaleFactor: Float) {
-        recycler.onScale(scaleFactor)
-    }
-
-    override fun handleExternalPan(dx: Float, dy: Float) {
-        recycler.panTo(dx, dy)
-    }
-
-    override fun handleExternalZoomReset() {
-        recycler.resetZoom()
     }
 
     /**
@@ -483,4 +359,3 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
 
 // Double the cache size to reduce rebinds/recycles incurred by the extra layout space on scroll direction changes
 private const val RECYCLER_VIEW_CACHE_SIZE = 4
-private const val HOLD_SCROLL_FRAME_MILLIS = 16L

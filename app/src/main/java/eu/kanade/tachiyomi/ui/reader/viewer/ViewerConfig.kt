@@ -1,8 +1,6 @@
 package eu.kanade.tachiyomi.ui.reader.viewer
 
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
-import eu.kanade.tachiyomi.ui.reader.panel.PanelFocusEffect
-import eu.kanade.tachiyomi.ui.reader.panel.PanelReadingSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
@@ -18,16 +16,10 @@ abstract class ViewerConfig(readerPreferences: ReaderPreferences, private val sc
 
     var navigationModeChangedListener: (() -> Unit)? = null
 
-    var panelReadingDisplayChangedListener: (() -> Unit)? = null
-
     var tappingInverted = ReaderPreferences.TappingInvertMode.NONE
     var longTapEnabled = true
     var usePageTransitions = false
     var doubleTapAnimDuration = 500
-    var panelReadingTransitionDuration = PanelReadingSettings.PANEL_TRANSITION_DEFAULT_MILLIS
-    var panelReadingFocusEffect = PanelFocusEffect.DARKEN
-    var panelReadingFocusStrength = PanelReadingSettings.PANEL_FOCUS_STRENGTH_DEFAULT
-    var panelReadingPrimaryOverlay = true
     var volumeKeysEnabled = false
     var volumeKeysInverted = false
     var alwaysShowChapterTransition = true
@@ -54,54 +46,30 @@ abstract class ViewerConfig(readerPreferences: ReaderPreferences, private val sc
         protected set
 
     init {
-        readerPreferences.readWithLongTap()
+        readerPreferences.readWithLongTap
             .register({ longTapEnabled = it })
 
-        readerPreferences.pageTransitions()
+        readerPreferences.pageTransitions
             .register({ usePageTransitions = it })
 
-        readerPreferences.doubleTapAnimSpeed()
+        readerPreferences.doubleTapAnimSpeed
             .register({ doubleTapAnimDuration = it })
 
-        readerPreferences.panelReadingTransitionMillis()
-            .register(
-                { panelReadingTransitionDuration = PanelReadingSettings.normalizeTransitionMillis(it) },
-                { panelReadingDisplayChangedListener?.invoke() },
-            )
-
-        readerPreferences.panelReadingFocusEffect()
-            .register(
-                { panelReadingFocusEffect = it },
-                { panelReadingDisplayChangedListener?.invoke() },
-            )
-
-        readerPreferences.panelReadingFocusStrength()
-            .register(
-                { panelReadingFocusStrength = PanelReadingSettings.normalizeFocusStrength(it) },
-                { panelReadingDisplayChangedListener?.invoke() },
-            )
-
-        readerPreferences.panelReadingPrimaryOverlay()
-            .register(
-                { panelReadingPrimaryOverlay = it },
-                { panelReadingDisplayChangedListener?.invoke() },
-            )
-
-        readerPreferences.readWithVolumeKeys()
+        readerPreferences.readWithVolumeKeys
             .register({ volumeKeysEnabled = it })
 
-        readerPreferences.readWithVolumeKeysInverted()
+        readerPreferences.readWithVolumeKeysInverted
             .register({ volumeKeysInverted = it })
 
-        readerPreferences.alwaysShowChapterTransition()
+        readerPreferences.alwaysShowChapterTransition
             .register({ alwaysShowChapterTransition = it })
 
-        forceNavigationOverlay = readerPreferences.showNavigationOverlayNewUser().get()
+        forceNavigationOverlay = readerPreferences.showNavigationOverlayNewUser.get()
         if (forceNavigationOverlay) {
-            readerPreferences.showNavigationOverlayNewUser().set(false)
+            readerPreferences.showNavigationOverlayNewUser.set(false)
         }
 
-        readerPreferences.showNavigationOverlayOnStart()
+        readerPreferences.showNavigationOverlayOnStart
             .register({ navigationOverlayOnStart = it })
     }
 
