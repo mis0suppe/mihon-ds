@@ -127,7 +127,12 @@ class MyAnimeList(id: Long) : BaseTracker(id, "MyAnimeList"), DeletableTracker {
     }
 
     override suspend fun refresh(track: Track): Track {
-        return api.findListItem(track) ?: add(track)
+        return findRemoteTrack(track) ?: add(track)
+    }
+
+    /** Unlike [refresh], this doesn't add a missing entry to the user's list. */
+    suspend fun findRemoteTrack(track: Track): Track? {
+        return api.findListItem(track)
     }
 
     override suspend fun login(username: String, password: String) = login(password)

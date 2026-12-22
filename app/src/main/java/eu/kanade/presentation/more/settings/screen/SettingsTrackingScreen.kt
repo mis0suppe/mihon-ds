@@ -57,6 +57,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.app.di.appGraph
+import mihon.dualscreen.track.trackSyncPreferences
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.rounded.Close
@@ -135,6 +136,11 @@ object SettingsTrackingScreen : SearchableSettings {
                 entries = AutoTrackState.entries
                     .associateWith { stringResource(it.titleRes) },
                 title = stringResource(MR.strings.pref_auto_update_manga_on_mark_read),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = context.trackSyncPreferences.syncProgressFromTrackers,
+                title = stringResource(MR.strings.pref_auto_sync_progress_from_trackers),
+                subtitle = stringResource(MR.strings.pref_auto_sync_progress_from_trackers_summary),
             ),
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.services),

@@ -48,6 +48,7 @@ import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
 import mihon.domain.source.interactor.UpdateMangaFromRemote
+import mihon.dualscreen.track.SyncProgressFromTrackers
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.system.logcat
@@ -103,6 +104,8 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     @Inject private lateinit var updateMangaFromRemote: UpdateMangaFromRemote
 
     @Inject private lateinit var notifier: LibraryUpdateNotifier
+
+    @Inject private lateinit var syncProgressFromTrackers: SyncProgressFromTrackers
 
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
 
@@ -250,6 +253,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
      */
     private suspend fun updateChapterList() {
         val semaphore = Semaphore(5)
+        val trackerSyncSemaphore = Semaphore(1)
         val progressCount = AtomicInt(0)
         val currentlyUpdatingManga = CopyOnWriteArrayList<Manga>()
         val newUpdates = CopyOnWriteArrayList<Pair<Manga, Array<Chapter>>>()
@@ -281,6 +285,10 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                     try {
                                         val newChapters = updateManga(manga, fetchWindow)
                                             .sortedByDescending { it.sourceOrder }
+
+                                        if (tags.contains(WORK_NAME_MANUAL)) {
+                                            trackerSyncSemaphore.withPermit { syncProgressFromTrackers(manga) }
+                                        }
 
                                         if (newChapters.isNotEmpty()) {
                                             val chaptersToDownload = filterChaptersForDownload.await(manga, newChapters)
@@ -362,6 +370,21 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
             .getOrThrow()
 
         return if (update.manga.favorite) update.newChapters else emptyList()
+    }
+
+    private suspend fun syncProgressFromTrackers(manga: Manga) {
+        try {
+            syncProgressFromTrackers.await(manga.id).forEach { (tracker, e) ->
+                logcat(LogPriority.ERROR, e) {
+                    "Failed to sync tracker progress mangaId=${manga.id}, trackerId=${tracker?.id}"
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // A failed sync must not mark the chapter update of this manga as failed
+            logcat(LogPriority.ERROR, e) { "Failed to sync tracker progress mangaId=${manga.id}" }
+        }
     }
 
     private suspend fun withUpdateNotification(

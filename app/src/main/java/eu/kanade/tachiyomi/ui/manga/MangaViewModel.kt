@@ -42,6 +42,7 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
+import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -75,6 +76,7 @@ import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.chapter.interactor.FilterChaptersForDownload
 import mihon.domain.source.interactor.UpdateMangaFromRemote
+import mihon.dualscreen.track.SyncProgressFromTrackers
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.TriState
@@ -138,6 +140,7 @@ class MangaViewModel(
     private val updateMangaFromRemote: UpdateMangaFromRemote,
     private val sourceManager: SourceManager,
     private val refreshTracks: RefreshTracks,
+    private val syncProgressFromTrackers: SyncProgressFromTrackers,
     private val coverCache: CoverCache,
 ) : ViewModel() {
 
@@ -329,6 +332,7 @@ class MangaViewModel(
                 )
                 isRefreshingData.value = false
             }
+            refreshTrackers(syncProgressFromTrackers::await)
         }
     }
 
@@ -341,6 +345,7 @@ class MangaViewModel(
                 fetchDetails = true,
                 fetchChapters = true,
             )
+            refreshTrackers(syncProgressFromTrackers::await)
             isRefreshingData.value = false
         }
     }
@@ -809,8 +814,10 @@ class MangaViewModel(
         }
     }
 
-    private suspend fun refreshTrackers() {
-        refreshTracks.await(mangaId)
+    private suspend fun refreshTrackers(
+        refresh: suspend (Long) -> List<Pair<Tracker?, Throwable>> = refreshTracks::await,
+    ) {
+        refresh(mangaId)
             .filter { it.first != null }
             .forEach { (track, e) ->
                 logcat(LogPriority.ERROR, e) {
