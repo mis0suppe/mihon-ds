@@ -63,7 +63,7 @@ fun UpdatesFilterDialog(
 }
 
 @Composable
-private fun ColumnScope.FilterSheet(
+internal fun ColumnScope.FilterSheet(
     viewModel: UpdatesSettingsViewModel,
 ) {
     val filterDownloaded by viewModel.updatesPreferences.filterDownloaded.collectAsState()

@@ -14,8 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -45,12 +43,8 @@ import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
-
-/** From this width on, a panel puts its two halves side by side. */
-private val TWO_COLUMNS_FROM = 500.dp
 
 /** Continue reading, the categories of the library on the main display and its filter, sort and display settings. */
 @Composable
@@ -136,18 +130,16 @@ private fun Categories(library: LibraryOnMain?) {
 private fun ColumnScope.LibrarySettings(category: Category?, modifier: Modifier = Modifier) {
     val viewModel = metroViewModel<LibrarySettingsViewModel>()
     var selected by rememberSaveable { mutableIntStateOf(0) }
-    val titles = listOf(MR.strings.action_filter, MR.strings.action_sort, MR.strings.action_display)
 
-    PrimaryTabRow(selectedTabIndex = selected) {
-        titles.forEachIndexed { index, title ->
-            Tab(
-                selected = selected == index,
-                onClick = { selected = index },
-                text = { TabText(text = stringResource(title)) },
-                unselectedContentColor = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
+    PanelTabs(
+        titles = listOf(
+            stringResource(MR.strings.action_filter),
+            stringResource(MR.strings.action_sort),
+            stringResource(MR.strings.action_display),
+        ),
+        selected = selected,
+        onSelect = { selected = it },
+    )
     Column(modifier.padding(vertical = MaterialTheme.padding.small)) {
         when (selected) {
             0 -> FilterPage(viewModel)

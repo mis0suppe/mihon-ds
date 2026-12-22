@@ -58,6 +58,7 @@ object CompanionHomeScreen : Screen() {
         when (CompanionBridge.panel) {
             CompanionPanel.LOGO -> Logo()
             CompanionPanel.LIBRARY -> LibraryPanel()
+            CompanionPanel.UPDATES -> UpdatesPanel()
             // The other panels are not built yet
             else -> DefaultPanel()
         }
