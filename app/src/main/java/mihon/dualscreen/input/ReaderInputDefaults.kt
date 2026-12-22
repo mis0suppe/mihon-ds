@@ -38,7 +38,13 @@ object ReaderInputDefaults {
         return listOf(
             ReaderInputLayerMappings(
                 layer = ReaderInputLayer.PAGED,
-                mappings = pagedSemanticMappings(options),
+                mappings = readingOrderMappings(
+                    options = options,
+                    layerId = "paged",
+                    unitId = "page",
+                    next = ReaderAction.NEXT_PAGE,
+                    previous = ReaderAction.PREVIOUS_PAGE,
+                ),
             ),
             ReaderInputLayerMappings(
                 layer = ReaderInputLayer.WEBTOON,
@@ -67,23 +73,43 @@ object ReaderInputDefaults {
                     ),
                 ),
             ),
+            ReaderInputLayerMappings(
+                layer = ReaderInputLayer.GUIDED_READING,
+                mappings = readingOrderMappings(
+                    options = options,
+                    layerId = "guided",
+                    unitId = "panel",
+                    next = ReaderAction.NEXT_PANEL,
+                    previous = ReaderAction.PREVIOUS_PANEL,
+                ),
+            ),
         )
     }
 
-    private fun pagedSemanticMappings(options: ReaderInputDefaultOptions): List<ReaderInputMapping> {
+    /**
+     * Keys without a left or right meaning follow the reading order, so they also move forward in right-to-left manga.
+     * The ids are stored in user profiles and must not change.
+     */
+    private fun readingOrderMappings(
+        options: ReaderInputDefaultOptions,
+        layerId: String,
+        unitId: String,
+        next: ReaderAction,
+        previous: ReaderAction,
+    ): List<ReaderInputMapping> {
         return buildList {
-            add(default("default_paged_key_dpad_down_next_page", KeyEvent.KEYCODE_DPAD_DOWN, ReaderAction.NEXT_PAGE))
-            add(default("default_paged_key_page_down_next_page", KeyEvent.KEYCODE_PAGE_DOWN, ReaderAction.NEXT_PAGE))
-            add(default("default_paged_key_r1_next_page", KeyEvent.KEYCODE_BUTTON_R1, ReaderAction.NEXT_PAGE))
-            add(default("default_paged_key_dpad_up_previous_page", KeyEvent.KEYCODE_DPAD_UP, ReaderAction.PREVIOUS_PAGE))
-            add(default("default_paged_key_page_up_previous_page", KeyEvent.KEYCODE_PAGE_UP, ReaderAction.PREVIOUS_PAGE))
-            add(default("default_paged_key_l1_previous_page", KeyEvent.KEYCODE_BUTTON_L1, ReaderAction.PREVIOUS_PAGE))
+            add(default("default_${layerId}_key_dpad_down_next_$unitId", KeyEvent.KEYCODE_DPAD_DOWN, next))
+            add(default("default_${layerId}_key_page_down_next_$unitId", KeyEvent.KEYCODE_PAGE_DOWN, next))
+            add(default("default_${layerId}_key_r1_next_$unitId", KeyEvent.KEYCODE_BUTTON_R1, next))
+            add(default("default_${layerId}_key_dpad_up_previous_$unitId", KeyEvent.KEYCODE_DPAD_UP, previous))
+            add(default("default_${layerId}_key_page_up_previous_$unitId", KeyEvent.KEYCODE_PAGE_UP, previous))
+            add(default("default_${layerId}_key_l1_previous_$unitId", KeyEvent.KEYCODE_BUTTON_L1, previous))
 
             if (options.volumeKeysEnabled) {
-                val downAction = if (options.volumeKeysInverted) ReaderAction.PREVIOUS_PAGE else ReaderAction.NEXT_PAGE
-                val upAction = if (options.volumeKeysInverted) ReaderAction.NEXT_PAGE else ReaderAction.PREVIOUS_PAGE
-                add(default("default_paged_key_volume_down", KeyEvent.KEYCODE_VOLUME_DOWN, downAction))
-                add(default("default_paged_key_volume_up", KeyEvent.KEYCODE_VOLUME_UP, upAction))
+                val downAction = if (options.volumeKeysInverted) previous else next
+                val upAction = if (options.volumeKeysInverted) next else previous
+                add(default("default_${layerId}_key_volume_down", KeyEvent.KEYCODE_VOLUME_DOWN, downAction))
+                add(default("default_${layerId}_key_volume_up", KeyEvent.KEYCODE_VOLUME_UP, upAction))
             }
         }
     }
