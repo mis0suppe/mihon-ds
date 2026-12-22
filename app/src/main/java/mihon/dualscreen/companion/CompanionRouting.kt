@@ -47,6 +47,9 @@ object CompanionRouting {
     /** The screen the main display keeps showing while [leavingMain] waits for its move. */
     fun shownOnMain(items: List<Screen>): Screen = items[items.lastIndex - leavingMain(items).size]
 
+    /** The counterpart of [shownOnMain] for [leavingCompanion]. */
+    fun shownOnCompanion(items: List<Screen>): Screen = items[items.lastIndex - leavingCompanion(items).size]
+
     /** @param tab The selected tab of [HomeScreen]. */
     fun panelFor(shownOnMain: Screen, tab: Tab): CompanionPanel = when (shownOnMain) {
         is HomeScreen -> when (tab) {
@@ -60,6 +63,25 @@ object CompanionRouting {
         is BrowseSourceScreen -> CompanionPanel.SOURCE
         is OnboardingScreen -> CompanionPanel.LOGO
         else -> CompanionPanel.DEFAULT
+    }
+
+    /**
+     * Whether [open] has to leave the companion completely before [next] may appear. Two screens of one kind cannot
+     * animate past each other when they share keys: singletons, and the nested pages of the settings. A manga can.
+     */
+    fun mustCloseFirst(open: List<Screen>, next: List<Screen>): Boolean =
+        open.any { old -> old !is MangaScreen && next.any { it::class == old::class } }
+
+    /** Unlike the main display, the companion stacks screens, so the manga need not be the newest one. */
+    fun closesWithIncognito(items: List<Screen>): Boolean = items.any { it is MangaScreen && it.fromSource }
+
+    /**
+     * The screen under the newest one. The first screen on the companion was opened from the main display, so what
+     * is shown there takes the place of the companion's [root].
+     */
+    fun screenBelow(items: List<Screen>, root: Screen, shownOnMain: Screen?): Screen {
+        val below = items[items.lastIndex - 1]
+        return if (below == root) shownOnMain ?: below else below
     }
 
     /** An unknown screen, for example a new one from upstream, stays on the main display. */

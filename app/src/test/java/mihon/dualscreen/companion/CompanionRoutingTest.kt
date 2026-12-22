@@ -115,6 +115,13 @@ class CompanionRoutingTest {
     }
 
     @Test
+    fun `the companion keeps its screen while newer ones wait for their move`() {
+        CompanionRouting.shownOnCompanion(listOf(UnknownScreen, manga, search)) shouldBe manga
+        CompanionRouting.shownOnCompanion(listOf(UnknownScreen, search)) shouldBe UnknownScreen
+        CompanionRouting.shownOnCompanion(listOf(UnknownScreen)) shouldBe UnknownScreen
+    }
+
+    @Test
     fun `on the home screen the panel follows the tab`() {
         mapOf(
             LibraryTab to CompanionPanel.LIBRARY,
@@ -138,6 +145,39 @@ class CompanionRoutingTest {
                 CompanionRouting.panelFor(screen, BrowseTab) shouldBe CompanionPanel.DEFAULT
             }
         }
+    }
+
+    @Test
+    fun `a screen that nests its own pages has to be gone before the same kind opens again`() {
+        CompanionRouting.mustCloseFirst(open = listOf(SettingsScreen()), next = listOf(SettingsScreen())) shouldBe true
+        CompanionRouting.mustCloseFirst(
+            open = listOf(manga, DownloadQueueScreen),
+            next = listOf(DownloadQueueScreen),
+        ) shouldBe
+            true
+        CompanionRouting.mustCloseFirst(open = listOf(manga), next = listOf(MangaScreen(2))) shouldBe false
+        CompanionRouting.mustCloseFirst(open = listOf(manga), next = listOf(SettingsScreen())) shouldBe false
+        CompanionRouting.mustCloseFirst(open = emptyList(), next = listOf(SettingsScreen())) shouldBe false
+    }
+
+    @Test
+    fun `turning incognito off closes a source manga, even under other screens`() {
+        val sourceManga = MangaScreen(1, fromSource = true)
+        val notes = MangaNotesScreen(Manga.create())
+
+        CompanionRouting.closesWithIncognito(listOf(UnknownScreen, sourceManga)) shouldBe true
+        CompanionRouting.closesWithIncognito(listOf(UnknownScreen, sourceManga, notes)) shouldBe true
+        CompanionRouting.closesWithIncognito(listOf(UnknownScreen, manga, notes)) shouldBe false
+    }
+
+    @Test
+    fun `under the first companion screen lies what the main display shows`() {
+        val root = UnknownScreen
+
+        CompanionRouting.screenBelow(listOf(root, manga), root, shownOnMain = source) shouldBe source
+        CompanionRouting.screenBelow(listOf(root, manga, manga), root, shownOnMain = source) shouldBe manga
+        CompanionRouting.screenBelow(listOf(HomeScreen, manga), root, shownOnMain = source) shouldBe HomeScreen
+        CompanionRouting.screenBelow(listOf(root, manga), root, shownOnMain = null) shouldBe root
     }
 
     private object UnknownScreen : Screen {
