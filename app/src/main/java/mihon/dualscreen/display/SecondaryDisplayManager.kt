@@ -2,10 +2,12 @@ package mihon.dualscreen.display
 
 import android.content.Context
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.Display
 import android.view.Surface
+import android.view.WindowManager
 import androidx.core.content.getSystemService
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
@@ -18,14 +20,16 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import logcat.LogPriority
 import mihon.app.di.appGraph
 import mihon.dualscreen.DualScreenPreferences
+import tachiyomi.core.common.util.system.logcat
 
 /** The one place that watches displays: selection, position, rotation and hot-plug. */
 @Inject
 @SingleIn(AppScope::class)
 class SecondaryDisplayManager(
-    context: Context,
+    private val context: Context,
     private val preferences: DualScreenPreferences,
 ) {
 
@@ -73,10 +77,28 @@ class SecondaryDisplayManager(
         awaitClose { displayManager.unregisterDisplayListener(listener) }
     }.conflate()
 
+    /**
+     * `Display.getRotation` answers with the process configuration, which belongs to the activity that was last on
+     * top: with an activity on each display, one of the two gets the rotation of the other. A new window context always
+     * has the values of its own display.
+     */
+    private fun rotationOf(display: Display): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return display.rotation
+        return try {
+            context.createDisplayContext(display)
+                .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION, null)
+                .display
+                .rotation
+        } catch (e: RuntimeException) {
+            logcat(LogPriority.WARN, e) { "No window context for display ${display.displayId}" }
+            display.rotation
+        }
+    }
+
     private fun snapshots(): List<DisplaySnapshot> = displayManager.displays.map { display ->
         DisplaySnapshot(
             id = display.displayId,
-            rotation = when (display.rotation) {
+            rotation = when (rotationOf(display)) {
                 Surface.ROTATION_90 -> 90
                 Surface.ROTATION_180 -> 180
                 Surface.ROTATION_270 -> 270
