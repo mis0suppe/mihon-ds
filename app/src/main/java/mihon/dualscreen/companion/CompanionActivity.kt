@@ -6,6 +6,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.Display
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.lifecycle.lifecycleScope
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
+import eu.kanade.tachiyomi.util.system.AuthenticatorUtil
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import eu.kanade.tachiyomi.util.view.setSecureScreen
 import kotlinx.coroutines.Job
@@ -40,7 +42,9 @@ import mihon.dualscreen.display.SecondaryDisplayState
 import mihon.dualscreen.display.dualScreenGraph
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.presentation.core.util.collectAsState
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Hosts the companion on a second display. A real activity, because dialogs crash inside a Presentation.
@@ -114,24 +118,26 @@ class CompanionActivity : BaseActivity() {
     }
 
     /**
-     * Follows the app's activities on the main display. When the user leaves them the companion steps back too: while
-     * it is visible, the app never counts as stopped and would not lock itself.
+     * Follows the app's activities on the main display. While the companion is visible, the app never counts as
+     * stopped, so upstream would not lock it when the user leaves the main display. This does.
      */
     private inner class MainDisplayCallbacks : Application.ActivityLifecycleCallbacks {
 
         private var latest: Activity? = null
-        private var stepBack: Job? = null
-        private var steppedBack = false
+        private var leftAt: Long? = null
+        private var lock: Job? = null
 
         override fun onActivityStarted(activity: Activity) {
             if (activity is CompanionActivity) return
             latest = activity
-            stepBack?.cancel()
-            if (steppedBack) {
-                steppedBack = false
-                (dualScreenGraph.secondaryDisplayManager.current as? SecondaryDisplayState.Active)
-                    ?.let { start(activity, it.displayId) }
+            lock?.cancel()
+            // The timer may have been late, it does not run while the device sleeps
+            val delay = lockDelay()
+            val left = leftAt
+            if (delay != null && left != null && SystemClock.elapsedRealtime() - left >= delay.inWholeMilliseconds) {
+                SecureActivityDelegate.requireUnlock = true
             }
+            leftAt = null
         }
 
         override fun onActivityResumed(activity: Activity) {
@@ -141,13 +147,22 @@ class CompanionActivity : BaseActivity() {
         override fun onActivityStopped(activity: Activity) {
             if (activity is CompanionActivity || (latest != null && latest !== activity)) return
             latest = null
-            stepBack?.cancel()
-            stepBack = lifecycleScope.launch {
-                // A recreated activity stops before its successor starts
-                delay(RECREATE_TIMEOUT)
-                steppedBack = true
-                moveTaskToBack(true)
+            if (AuthenticatorUtil.isAuthenticating) return
+            leftAt = SystemClock.elapsedRealtime()
+            val delay = lockDelay() ?: return
+            lock?.cancel()
+            lock = lifecycleScope.launch {
+                delay(delay)
+                SecureActivityDelegate.requireUnlock = true
+                unlockRequired = true
             }
+        }
+
+        /** Null when the app does not lock itself. */
+        private fun lockDelay(): Duration? {
+            val minutes = securityPreferences.lockAppAfter.get()
+            if (!securityPreferences.useAuthenticator.get() || minutes < 0) return null
+            return minutes.minutes.coerceAtLeast(RECREATE_TIMEOUT)
         }
 
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
