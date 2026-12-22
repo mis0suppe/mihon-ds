@@ -56,6 +56,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.dualscreen.companion.screenBelow
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import tachiyomi.core.common.util.system.logcat
@@ -356,7 +357,7 @@ class MangaScreen(
             return
         }
 
-        when (val previousController = navigator.items[navigator.size - 2]) {
+        when (val previousController = navigator.screenBelow()) {
             is HomeScreen -> {
                 navigator.pop()
                 previousController.search(query)
@@ -378,7 +379,7 @@ class MangaScreen(
             return
         }
 
-        val previousController = navigator.items[navigator.size - 2]
+        val previousController = navigator.screenBelow()
         if (previousController is BrowseSourceScreen && source is HttpSource) {
             navigator.pop()
             previousController.searchGenre(genreName)
