@@ -1,0 +1,190 @@
+package mihon.dualscreen.companion
+
+import android.app.Activity
+import android.app.ActivityOptions
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.view.Display
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import eu.kanade.tachiyomi.core.security.SecurityPreferences
+import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
+import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
+import eu.kanade.tachiyomi.util.view.setComposeContent
+import eu.kanade.tachiyomi.util.view.setSecureScreen
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import logcat.LogPriority
+import mihon.app.di.appGraph
+import mihon.dualscreen.display.SecondaryDisplayState
+import mihon.dualscreen.display.dualScreenGraph
+import tachiyomi.core.common.util.system.logcat
+import tachiyomi.presentation.core.util.collectAsState
+import kotlin.time.Duration.Companion.milliseconds
+
+/**
+ * Hosts the companion on a second display. A real activity, because dialogs crash inside a Presentation.
+ *
+ * It does not register as a secure activity: that would ask for the unlock a second time. The main display asks, the
+ * companion only covers itself until then.
+ */
+class CompanionActivity : BaseActivity() {
+
+    private val securityPreferences by lazy { appGraph.securityPreferences }
+
+    private var unlockRequired by mutableStateOf(SecureActivityDelegate.requireUnlock)
+
+    private val mainDisplayCallbacks = MainDisplayCallbacks()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+
+        // Android moves the task to the main display when its own display goes away
+        val displayId = ContextCompat.getDisplayOrDefault(this).displayId
+        if (displayId == Display.DEFAULT_DISPLAY) {
+            finishAndRemoveTask()
+            return
+        }
+
+        application.registerActivityLifecycleCallbacks(mainDisplayCallbacks)
+        mirrorSecureScreen()
+
+        setComposeContent {
+            LaunchedEffect(Unit) {
+                snapshotFlow { CompanionBridge.companionWanted }.first { !it }
+                finishAndRemoveTask()
+            }
+
+            val displays = remember { dualScreenGraph.secondaryDisplayManager }
+            val state by displays.state.collectAsState(remember { displays.current })
+            val rotation = (state as? SecondaryDisplayState.Active)?.contentRotation ?: 0
+            // The system bars do not turn with the content
+            Box(if (rotation == 0) Modifier else Modifier.safeDrawingPadding().turned(rotation)) {
+                CompanionNavigatorHost()
+            }
+
+            val lockEnabled by securityPreferences.useAuthenticator.collectAsState()
+            if (lockEnabled && unlockRequired) CompanionLockCover()
+        }
+    }
+
+    override fun onDestroy() {
+        application.unregisterActivityLifecycleCallbacks(mainDisplayCallbacks)
+        super.onDestroy()
+    }
+
+    /** What a companion screen opens (reader, browser) belongs on the main display, unless it wants a result. */
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        val target = if (requestCode >= 0) options else launchOptions(Display.DEFAULT_DISPLAY)
+        super.startActivityForResult(intent, requestCode, target)
+    }
+
+    private fun mirrorSecureScreen() {
+        combine(
+            securityPreferences.secureScreen.changes(),
+            appGraph.basePreferences.incognitoMode.changes(),
+        ) { mode, incognito ->
+            mode == SecurityPreferences.SecureScreenMode.ALWAYS ||
+                (mode == SecurityPreferences.SecureScreenMode.INCOGNITO && incognito)
+        }
+            .onEach(window::setSecureScreen)
+            .launchIn(lifecycleScope)
+    }
+
+    /**
+     * Follows the app's activities on the main display. When the user leaves them the companion steps back too: while
+     * it is visible, the app never counts as stopped and would not lock itself.
+     */
+    private inner class MainDisplayCallbacks : Application.ActivityLifecycleCallbacks {
+
+        private var latest: Activity? = null
+        private var stepBack: Job? = null
+        private var steppedBack = false
+
+        override fun onActivityStarted(activity: Activity) {
+            if (activity is CompanionActivity) return
+            latest = activity
+            stepBack?.cancel()
+            if (steppedBack) {
+                steppedBack = false
+                (dualScreenGraph.secondaryDisplayManager.current as? SecondaryDisplayState.Active)
+                    ?.let { start(activity, it.displayId) }
+            }
+        }
+
+        override fun onActivityResumed(activity: Activity) {
+            unlockRequired = SecureActivityDelegate.requireUnlock
+        }
+
+        override fun onActivityStopped(activity: Activity) {
+            if (activity is CompanionActivity || (latest != null && latest !== activity)) return
+            latest = null
+            stepBack?.cancel()
+            stepBack = lifecycleScope.launch {
+                // A recreated activity stops before its successor starts
+                delay(RECREATE_TIMEOUT)
+                steppedBack = true
+                moveTaskToBack(true)
+            }
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
+    }
+
+    companion object {
+        /** The same as ProcessLifecycleOwner uses to tell a recreated activity from a stopped app. */
+        private val RECREATE_TIMEOUT = 700.milliseconds
+
+        fun start(context: Context, displayId: Int) {
+            val intent = Intent(context, CompanionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                context.startActivity(intent, launchOptions(displayId))
+            } catch (e: SecurityException) {
+                // Android does not let every app onto every display
+                logcat(LogPriority.ERROR, e) { "Cannot open the companion on display $displayId" }
+            }
+        }
+
+        private fun launchOptions(displayId: Int): Bundle? =
+            ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle()
+    }
+}
+
+/** Turns content and touch input. Dialogs are windows of their own and stay as they are. */
+private fun Modifier.turned(degrees: Int): Modifier = layout { measurable, constraints ->
+    val width = constraints.maxWidth
+    val height = constraints.maxHeight
+    val placeable = measurable.measure(
+        if (degrees % 180 == 0) Constraints.fixed(width, height) else Constraints.fixed(height, width),
+    )
+    layout(width, height) {
+        placeable.placeWithLayer((width - placeable.width) / 2, (height - placeable.height) / 2) {
+            rotationZ = degrees.toFloat()
+        }
+    }
+}
