@@ -61,6 +61,7 @@ object CompanionHomeScreen : Screen() {
             CompanionPanel.LIBRARY -> LibraryPanel()
             CompanionPanel.UPDATES -> UpdatesPanel()
             CompanionPanel.HISTORY -> HistoryPanel()
+            CompanionPanel.BROWSE -> BrowsePanel()
             // The other panels are not built yet
             else -> DefaultPanel()
         }
