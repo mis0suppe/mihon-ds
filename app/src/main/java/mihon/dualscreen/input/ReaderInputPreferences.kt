@@ -35,9 +35,16 @@ class ReaderInputPreferences(
 
     val holdScrollBackwardSpeed: Preference<Int> = preferenceStore.getInt("webtoon_hold_scroll_backward_speed", 100)
 
+    val secondaryDisplayScrollSensitivity: Preference<Int> = preferenceStore.getInt(
+        "secondary_display_scroll_sensitivity",
+        100,
+    )
+
     companion object {
         const val HOLD_SCROLL_SPEED_MIN = 25
         const val HOLD_SCROLL_SPEED_MAX = 300
+        const val SECONDARY_DISPLAY_SCROLL_SENSITIVITY_MIN = 50
+        const val SECONDARY_DISPLAY_SCROLL_SENSITIVITY_MAX = 500
     }
 }
 
