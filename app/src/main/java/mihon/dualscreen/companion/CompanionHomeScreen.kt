@@ -63,14 +63,14 @@ object CompanionHomeScreen : Screen() {
             CompanionPanel.HISTORY -> HistoryPanel()
             CompanionPanel.BROWSE -> BrowsePanel()
             CompanionPanel.MORE -> MorePanel()
-            // The other panels are not built yet
-            else -> DefaultPanel()
+            CompanionPanel.SOURCE -> SourcePanel()
+            CompanionPanel.DEFAULT -> DefaultPanel()
         }
     }
 }
 
 @Composable
-private fun DefaultPanel() {
+internal fun DefaultPanel() {
     val viewModel = metroViewModel<CompanionHomeViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.currentOrThrow

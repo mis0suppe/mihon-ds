@@ -50,6 +50,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import mihon.dualscreen.companion.CompanionBridge
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
@@ -81,6 +82,7 @@ data class BrowseSourceScreen(
                 create(sourceId = sourceId, listingQuery = listingQuery)
             }
         val state by viewModel.state.collectAsState()
+        CompanionBridge.SourceHook(viewModel)
 
         val navigator = LocalNavigator.currentOrThrow
         val navigateUp: () -> Unit = {

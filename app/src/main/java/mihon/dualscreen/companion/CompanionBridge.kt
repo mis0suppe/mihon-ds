@@ -18,6 +18,7 @@ import androidx.lifecycle.Lifecycle
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.tab.Tab
+import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import eu.kanade.tachiyomi.ui.library.LibraryTab
@@ -72,6 +73,10 @@ object CompanionBridge {
     var library by mutableStateOf<LibraryOnMain?>(null)
         private set
 
+    /** Null while no source is open on the main display. */
+    var source by mutableStateOf<BrowseSourceViewModel?>(null)
+        private set
+
     // Without a replay, so that a request without a library to answer it is lost
     private val categoryRequests =
         MutableSharedFlow<Long>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -89,6 +94,15 @@ object CompanionBridge {
         SideEffect {
             selectedTab = tab
             mainConfiguration = configuration
+        }
+    }
+
+    /** Hook for an open source, whose filters belong to its screen. */
+    @Composable
+    fun SourceHook(viewModel: BrowseSourceViewModel) {
+        DisposableEffect(viewModel) {
+            source = viewModel
+            onDispose { if (source === viewModel) source = null }
         }
     }
 
