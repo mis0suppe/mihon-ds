@@ -68,6 +68,11 @@ abstract class SearchViewModel(
     }
 
     init {
+        // Without pins the "pinned only" default would search nothing
+        if (state.value.sourceFilter == SourceFilter.PinnedOnly) {
+            state.update { it.copy(sourceFilter = defaultSearchSourceFilter(pinnedSources)) }
+        }
+
         viewModelScope.launch {
             preferences.globalSearchFilterState.changes().collectLatest { onlyShowHasResults ->
                 state.update { it.copy(onlyShowHasResults = onlyShowHasResults) }
@@ -236,6 +241,10 @@ abstract class SearchViewModel(
 enum class SourceFilter {
     All,
     PinnedOnly,
+}
+
+internal fun defaultSearchSourceFilter(pinnedSources: Set<String>): SourceFilter {
+    return if (pinnedSources.isEmpty()) SourceFilter.All else SourceFilter.PinnedOnly
 }
 
 sealed interface SearchItemResult {
