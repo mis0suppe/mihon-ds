@@ -30,7 +30,7 @@ class BangumiInterceptor(private val bangumi: Bangumi) : Interceptor {
         return originalRequest.newBuilder()
             .header(
                 "User-Agent",
-                "antsylich/Mihon/v${BuildConfig.VERSION_NAME} (Android) (http://github.com/mihonapp/mihon)",
+                "antsylich/Mihon/v${BuildConfig.VERSION_NAME} (Android) (https://github.com/mis0suppe/mihon-ds)",
             )
             .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
             .build()
