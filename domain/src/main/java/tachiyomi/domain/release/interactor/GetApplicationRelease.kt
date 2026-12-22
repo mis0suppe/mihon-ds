@@ -30,28 +30,28 @@ class GetApplicationRelease(
         versionName: String,
         versionTag: String,
     ): Boolean {
-        // Removes prefixes like "r" or "v"
-        val newVersion = versionTag.replace("[^\\d.]".toRegex(), "")
         return if (isNightly) {
             // Nightly builds: based on releases in "mihonapp/mihon-preview" repo
             // tagged as something like "r1234"
-            newVersion.toInt() > commitCount
+            versionTag.replace("[^\\d]".toRegex(), "").toInt() > commitCount
         } else {
-            // Release builds: based on releases in "mihonapp/mihon" repo
-            // tagged as something like "v0.1.2"
-            val oldVersion = versionName.replace("[^\\d.]".toRegex(), "")
+            // Release builds: based on releases in "mis0suppe/mihon-ds" repo
+            // tagged as something like "v0.21.3-ds.1" (upstream version, then fork release)
+            val newVersion = parseVersion(versionTag) ?: return false
+            val oldVersion = parseVersion(versionName) ?: return false
 
-            val newSemVer = newVersion.split(".").map { it.toInt() }
-            val oldSemVer = oldVersion.split(".").map { it.toInt() }
-
-            oldSemVer.mapIndexed { index, i ->
-                if (newSemVer[index] > i) {
-                    return true
-                }
-            }
-
-            false
+            newVersion.zip(oldVersion)
+                .firstOrNull { (new, old) -> new != old }
+                ?.let { (new, old) -> new > old }
+                ?: false
         }
+    }
+
+    private fun parseVersion(version: String): List<Int>? {
+        return VERSION_REGEX.find(version)
+            ?.groupValues
+            ?.drop(1)
+            ?.map { it.toIntOrNull() ?: 0 }
     }
 
     data class Arguments(
@@ -67,5 +67,9 @@ class GetApplicationRelease(
         data class NewUpdate(val release: Release) : Result
         data object NoNewUpdate : Result
         data object OsTooOld : Result
+    }
+
+    companion object {
+        private val VERSION_REGEX = """^v?(\d+)\.(\d+)\.(\d+)(?:-ds\.(\d+))?""".toRegex()
     }
 }

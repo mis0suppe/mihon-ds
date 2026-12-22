@@ -1,5 +1,6 @@
 package tachiyomi.domain.release.interactor
 
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -95,5 +96,44 @@ class GetApplicationReleaseTest {
         )
 
         result shouldBe GetApplicationRelease.Result.NoNewUpdate
+    }
+
+    @Test
+    fun `Compares upstream version first and fork release second`() = runTest {
+        listOf(
+            Triple("0.1.6", "v0.21.3-ds.1", true),
+            Triple("0.21.3-ds.1", "v0.21.3-ds.2", true),
+            Triple("0.21.3-ds.9", "v0.21.3-ds.10", true),
+            Triple("0.21.3-ds.2", "v0.21.4-ds.1", true),
+            Triple("0.21.3", "v0.21.3-ds.1", true),
+            Triple("0.21.3-ds.1", "v0.21.3-ds.1", false),
+            Triple("0.21.3-ds.2", "v0.21.3-ds.1", false),
+            Triple("0.21.4-ds.1", "v0.21.3-ds.7", false),
+            Triple("0.21.3-ds.1", "v0.1.6", false),
+            Triple("0.21.3-ds.1", "v0.21.3", false),
+            Triple("0.21.3-ds.1-7900", "v0.21.3-ds.1", false),
+            Triple("0.21.3-ds.1", "unknown", false),
+        ).forEach { (installed, latest, expected) ->
+            withClue("$installed -> $latest") {
+                coEvery { releaseService.latest(any()) } returns Release(
+                    latest,
+                    "info",
+                    "http://example.com/release_link",
+                    "http://example.com/release_link.apk",
+                )
+
+                val result = getApplicationRelease.await(
+                    GetApplicationRelease.Arguments(
+                        isFoss = false,
+                        isNightly = false,
+                        commitCount = 0,
+                        versionName = installed,
+                        repository = "test",
+                    ),
+                )
+
+                (result is GetApplicationRelease.Result.NewUpdate) shouldBe expected
+            }
+        }
     }
 }
