@@ -3,7 +3,6 @@ on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+-ds.[0-9]+'
-      - '*-nightly'
 
 env:
   MIHON_GITHUB_RELEASE: true
@@ -154,8 +153,6 @@ jobs:
           tag_name: ${{ needs.get_tag.outputs.tag }}
           name: Mihon DS ${{ needs.get_tag.outputs.tag }}
           body: |
-            ${{ endsWith(needs.get_tag.outputs.tag, '-nightly') && 'This is a pre-release build with the latest changes. It may be unstable.' || '' }}
-
             Check out the [past release notes](https://github.com/mis0suppe/mihon-ds/releases) if you're upgrading from an earlier version.
 
             <!-->
@@ -174,5 +171,5 @@ jobs:
             mihon-ds-armeabi-v7a-${{ needs.get_tag.outputs.tag }}.apk
             mihon-ds-x86-${{ needs.get_tag.outputs.tag }}.apk
             mihon-ds-x86_64-${{ needs.get_tag.outputs.tag }}.apk
-          draft: ${{ !endsWith(needs.get_tag.outputs.tag, '-nightly') }}
-          prerelease: ${{ endsWith(needs.get_tag.outputs.tag, '-nightly') }}
+          draft: true
+          prerelease: false

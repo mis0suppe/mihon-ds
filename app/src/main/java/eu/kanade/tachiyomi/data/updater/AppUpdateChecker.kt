@@ -22,7 +22,7 @@ class AppUpdateChecker(
             val result = getApplicationRelease.await(
                 GetApplicationRelease.Arguments(
                     isFossBuildType,
-                    // Fork nightlies are release builds, so every build compares version names
+                    // The fork only publishes official releases, so every build compares version names
                     isNightly = false,
                     BuildConfig.COMMIT_COUNT.toInt(),
                     BuildConfig.VERSION_NAME,
