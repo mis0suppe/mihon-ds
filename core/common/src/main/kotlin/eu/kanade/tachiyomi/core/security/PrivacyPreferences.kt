@@ -11,7 +11,7 @@ import tachiyomi.core.common.preference.PreferenceStore
 class PrivacyPreferences(
     preferenceStore: PreferenceStore,
 ) {
-    val crashlytics: Preference<Boolean> = preferenceStore.getBoolean("crashlytics", true)
+    val crashlytics: Preference<Boolean> = preferenceStore.getBoolean("crashlytics", false)
 
-    val analytics: Preference<Boolean> = preferenceStore.getBoolean("analytics", true)
+    val analytics: Preference<Boolean> = preferenceStore.getBoolean("analytics", false)
 }
