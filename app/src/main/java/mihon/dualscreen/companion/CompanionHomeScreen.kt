@@ -47,6 +47,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.domain.manga.model.MangaCover as MangaCoverData
 
 /** Root of the companion's stack: a panel that matches what the main display shows. */
 object CompanionHomeScreen : Screen() {
@@ -59,6 +60,7 @@ object CompanionHomeScreen : Screen() {
             CompanionPanel.LOGO -> Logo()
             CompanionPanel.LIBRARY -> LibraryPanel()
             CompanionPanel.UPDATES -> UpdatesPanel()
+            CompanionPanel.HISTORY -> HistoryPanel()
             // The other panels are not built yet
             else -> DefaultPanel()
         }
@@ -148,6 +150,22 @@ internal fun ResumeItem(
     chapterNumber: Double = history.chapterNumber,
     lastPageRead: Int = 0,
 ) {
+    val progress = listOfNotNull(
+        stringResource(MR.strings.display_mode_chapter, formatChapterNumber(chapterNumber))
+            .takeIf { chapterNumber > -1 },
+        stringResource(MR.strings.chapter_progress, lastPageRead + 1).takeIf { lastPageRead > 0 },
+    )
+    CoverItem(history.coverData, history.title, progress.joinToString(" • "), onClickCover, onClick)
+}
+
+@Composable
+internal fun CoverItem(
+    cover: MangaCoverData,
+    title: String,
+    subtitle: String,
+    onClickCover: () -> Unit,
+    onClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -157,22 +175,17 @@ internal fun ResumeItem(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MangaCover.Book(data = history.coverData, onClick = onClickCover)
+        MangaCover.Book(data = cover, onClick = onClickCover)
         Column {
             Text(
-                text = history.title,
+                text = title,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            val progress = listOfNotNull(
-                stringResource(MR.strings.display_mode_chapter, formatChapterNumber(chapterNumber))
-                    .takeIf { chapterNumber > -1 },
-                stringResource(MR.strings.chapter_progress, lastPageRead + 1).takeIf { lastPageRead > 0 },
-            )
-            if (progress.isNotEmpty()) {
+            if (subtitle.isNotEmpty()) {
                 Text(
-                    text = progress.joinToString(" • "),
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
