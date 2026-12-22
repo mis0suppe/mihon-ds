@@ -74,7 +74,7 @@ fun LibrarySettingsDialog(
 }
 
 @Composable
-private fun ColumnScope.FilterPage(
+internal fun ColumnScope.FilterPage(
     viewModel: LibrarySettingsViewModel,
 ) {
     val filterDownloaded by viewModel.libraryPreferences.filterDownloaded.collectAsState()
@@ -154,7 +154,7 @@ private fun ColumnScope.FilterPage(
 }
 
 @Composable
-private fun ColumnScope.SortPage(
+internal fun ColumnScope.SortPage(
     category: Category?,
     viewModel: LibrarySettingsViewModel,
 ) {
@@ -225,7 +225,7 @@ private val displayModes = listOf(
 )
 
 @Composable
-private fun ColumnScope.DisplayPage(
+internal fun ColumnScope.DisplayPage(
     viewModel: LibrarySettingsViewModel,
 ) {
     val displayMode by viewModel.libraryPreferences.displayMode.collectAsState()

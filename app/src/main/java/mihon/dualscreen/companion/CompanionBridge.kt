@@ -1,17 +1,30 @@
 package mihon.dualscreen.companion
 
+import android.content.res.Configuration
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.Lifecycle
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.tab.Tab
 import eu.kanade.tachiyomi.ui.home.HomeScreen
+import eu.kanade.tachiyomi.ui.library.LibraryItem
 import eu.kanade.tachiyomi.ui.library.LibraryTab
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
+import tachiyomi.domain.category.model.Category
 
 /**
  * The navigator of one host.
@@ -22,6 +35,17 @@ class HostNavigator(
     val navigator: Navigator,
     val composed: SnapshotStateList<Screen>,
     val lifecycle: Lifecycle,
+)
+
+/**
+ * What the library on the main display shows.
+ *
+ * @property counts Titles per category, after search and filters.
+ * @property active The category in front.
+ */
+data class LibraryOnMain(
+    val counts: List<Pair<Category, Int>>,
+    val active: Category?,
 )
 
 /** Where the main display and the companion meet. They live in separate activities and compositions. */
@@ -40,6 +64,18 @@ object CompanionBridge {
 
     private var selectedTab by mutableStateOf<Tab>(LibraryTab)
 
+    /** For settings that differ by the orientation of the main display. */
+    var mainConfiguration by mutableStateOf<Configuration?>(null)
+        private set
+
+    /** Null while the library is not shown or has no titles. */
+    var library by mutableStateOf<LibraryOnMain?>(null)
+        private set
+
+    // Without a replay, so that a request without a library to answer it is lost
+    private val categoryRequests =
+        MutableSharedFlow<Long>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
     val shownOnMain: Screen?
         get() = main?.let { CompanionRouting.shownOnMain(it.navigator.items) }
 
@@ -49,7 +85,47 @@ object CompanionBridge {
     /** Hook for [HomeScreen], whose tabs have a navigator of their own. */
     @Composable
     fun ReportSelectedTab(tab: Tab) {
-        SideEffect { selectedTab = tab }
+        val configuration = LocalConfiguration.current
+        SideEffect {
+            selectedTab = tab
+            mainConfiguration = configuration
+        }
+    }
+
+    /** Asks the library on the main display to bring a category to the front. */
+    fun showCategory(category: Category) {
+        categoryRequests.tryEmit(category.id)
+    }
+
+    /**
+     * Hook for the library, whose pager decides which category is in front. The page has to be scrolled from here:
+     * the companion has a composition and a frame clock of its own.
+     */
+    @Composable
+    fun LibraryHook(
+        categories: List<Category>,
+        pagerState: PagerState,
+        getItemsForCategory: (Category) -> List<LibraryItem>,
+    ) {
+        if (companion == null) return
+
+        // The lambda reads state of the library and stays the same object when filters change the titles
+        val counts by remember(categories, getItemsForCategory) {
+            derivedStateOf { categories.map { it to getItemsForCategory(it).size } }
+        }
+        val shown = LibraryOnMain(counts, active = categories.getOrNull(pagerState.currentPage))
+        DisposableEffect(shown) {
+            library = shown
+            onDispose { if (library === shown) library = null }
+        }
+
+        val currentCategories by rememberUpdatedState(categories)
+        LaunchedEffect(pagerState) {
+            categoryRequests.collectLatest { id ->
+                val page = currentCategories.indexOfFirst { it.id == id }
+                if (page >= 0) pagerState.animateScrollToPage(page)
+            }
+        }
     }
 }
 

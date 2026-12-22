@@ -57,7 +57,8 @@ object CompanionHomeScreen : Screen() {
     override fun Content() {
         when (CompanionBridge.panel) {
             CompanionPanel.LOGO -> Logo()
-            // The panels for the tabs and for an open source are not built yet
+            CompanionPanel.LIBRARY -> LibraryPanel()
+            // The other panels are not built yet
             else -> DefaultPanel()
         }
     }
@@ -112,7 +113,7 @@ private fun DefaultPanel() {
 }
 
 @Composable
-private fun Header(text: String, modifier: Modifier = Modifier) {
+internal fun Header(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier.padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
@@ -139,7 +140,13 @@ private fun Downloads(count: Int, running: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ResumeItem(history: HistoryWithRelations, onClickCover: () -> Unit, onClick: () -> Unit) {
+internal fun ResumeItem(
+    history: HistoryWithRelations,
+    onClickCover: () -> Unit,
+    onClick: () -> Unit,
+    chapterNumber: Double = history.chapterNumber,
+    lastPageRead: Int = 0,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -157,12 +164,14 @@ private fun ResumeItem(history: HistoryWithRelations, onClickCover: () -> Unit, 
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (history.chapterNumber > -1) {
+            val progress = listOfNotNull(
+                stringResource(MR.strings.display_mode_chapter, formatChapterNumber(chapterNumber))
+                    .takeIf { chapterNumber > -1 },
+                stringResource(MR.strings.chapter_progress, lastPageRead + 1).takeIf { lastPageRead > 0 },
+            )
+            if (progress.isNotEmpty()) {
                 Text(
-                    text = stringResource(
-                        MR.strings.display_mode_chapter,
-                        formatChapterNumber(history.chapterNumber),
-                    ),
+                    text = progress.joinToString(" • "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
