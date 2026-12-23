@@ -309,9 +309,13 @@ private fun BottomRow(
             IconToggleButton(checked = pickingMode, onCheckedChange = onPickMode) {
                 Icon(ReadingMode.RIGHT_TO_LEFT.icon, stringResource(MR.strings.pref_category_reading_mode))
             }
-            // Only paged viewers have a page next to the current one
-            IconButton(onClick = onCompanionPage, enabled = state.viewer is PagerViewer) {
-                Icon(MaterialSymbols.Rounded.Book, stringResource(MR.strings.reader_panel_companion_page))
+            IconButton(onClick = onCompanionPage, enabled = state.viewer != null) {
+                val label = if (state.viewer is WebtoonViewer) {
+                    MR.strings.reader_panel_companion_strip
+                } else {
+                    MR.strings.reader_panel_companion_page
+                }
+                Icon(MaterialSymbols.Rounded.Book, stringResource(label))
             }
             IconButton(onClick = onDim) {
                 Icon(MaterialSymbols.RoundedFilled.VisibilityOff, stringResource(MR.strings.reader_panel_dim))

@@ -603,6 +603,7 @@
     <string name="reader_panel_touchpad">Touchpad</string>
     <string name="reader_panel_pages">Pages</string>
     <string name="reader_panel_companion_page">Companion page</string>
+    <string name="reader_panel_companion_strip">Continue strip here</string>
     <string name="reader_panel_controls">Show controls</string>
     <string name="reader_panel_dim">Dim display</string>
     <string name="pref_auto_sync_progress_from_trackers">Sync progress from trackers</string>

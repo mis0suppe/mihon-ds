@@ -281,6 +281,7 @@ private fun actionsForLayer(layer: ReaderInputLayer?): List<ReaderAction> {
             ReaderAction.HOLD_SCROLL_DOWN,
             ReaderAction.HOLD_SCROLL_UP,
             ReaderAction.TOGGLE_MENU,
+            ReaderAction.TOGGLE_COMPANION_PAGE,
             ReaderAction.OPEN_READER_SETTINGS,
         )
         ReaderInputLayer.GUIDED_READING -> listOf(

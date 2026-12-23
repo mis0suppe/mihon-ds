@@ -1,31 +1,12 @@
 package mihon.dualscreen.reader
 
-import android.content.Context
 import android.database.DataSetObserver
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.Paint
-import android.view.ContextThemeWrapper
-import android.view.MotionEvent
 import android.view.View
-import android.widget.FrameLayout
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,51 +15,35 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.viewpager.widget.DirectionalViewPager
 import androidx.viewpager.widget.ViewPager
-import eu.kanade.presentation.reader.ReaderContentOverlay
 import eu.kanade.presentation.util.formattedMessage
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
-import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
-import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
-import eu.kanade.tachiyomi.ui.reader.viewer.ReaderTransitionView
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.L2RPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewerAdapter
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
-import eu.kanade.tachiyomi.util.system.createReaderThemeContext
-import eu.kanade.tachiyomi.util.system.readerBackgroundColor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.dualscreen.display.DisplayArrangement
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Close
 import okio.Buffer
 import okio.BufferedSource
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.CombinedCircularProgressIndicator
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
 
 /**
  * The page next to the one on the main display, with the image settings and colours of the reader. A tap turns two
@@ -91,59 +56,27 @@ internal fun CompanionPage(
     brightness: Int,
     onControls: () -> Unit,
 ) {
-    val preferences = viewer.readerPreferences
-    val readerTheme by preferences.readerTheme.collectPreferenceAsState()
-    val background = Color(viewer.activity.baseContext.readerBackgroundColor(readerTheme))
     val pager = rememberPagerItems(viewer)
     val item = pager.companionItem(arrangement)
 
-    BackHandler(onBack = onControls)
-
-    Box(Modifier.fillMaxSize().background(background)) {
-        CompositionLocalProvider(
-            LocalContentColor provides if (background.luminance() > 0.5f) Color.Black else Color.White,
+    CompanionSurface(viewer.activity, brightness, onControls) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                // An image takes the touches itself and reports its taps
+                .clickable(interactionSource = null, indication = null, onClick = viewer::turnTwoPages),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    // An image takes the touches itself and reports its taps
-                    .clickable(interactionSource = null, indication = null, onClick = viewer::turnTwoPages),
-                contentAlignment = Alignment.Center,
-            ) {
-                // The settings of the viewer have no state of their own, a new image reads them again
-                key(item, pager.imageSettings, readerTheme) {
-                    when (item) {
-                        is ReaderPage -> PageImage(viewer, item)
-                        is ChapterTransition -> Transition(viewer, item)
-                        else -> CombinedCircularProgressIndicator(progress = { 0f })
-                    }
+            // The settings of the viewer have no state of their own, a new image reads them again
+            key(item, pager.imageSettings) {
+                when (item) {
+                    is ReaderPage -> PageImage(viewer, item)
+                    is ChapterTransition -> CompanionTransition(viewer.activity, item)
+                    else -> CombinedCircularProgressIndicator(progress = { 0f })
                 }
             }
         }
-        FilledTonalIconButton(
-            onClick = onControls,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .systemBarsPadding()
-                .padding(MaterialTheme.padding.small)
-                .alpha(0.7f),
-        ) {
-            Icon(MaterialSymbols.Rounded.Close, stringResource(MR.strings.reader_panel_controls))
-        }
-        ColorOverlay(preferences, brightness)
     }
-}
-
-@Composable
-private fun ColorOverlay(preferences: ReaderPreferences, brightness: Int) {
-    val enabled by preferences.colorFilter.collectPreferenceAsState()
-    val color by preferences.colorFilterValue.collectPreferenceAsState()
-    val mode by preferences.colorFilterMode.collectPreferenceAsState()
-    ReaderContentOverlay(
-        brightness = brightness,
-        color = color.takeIf { enabled },
-        colorBlendMode = ReaderPreferences.ColorFilterMode.getOrNull(mode)?.second,
-    )
 }
 
 /**
@@ -190,7 +123,7 @@ private fun PageImage(viewer: PagerViewer, page: ReaderPage) {
     )
     val error = (status as? Page.State.Error)?.error ?: failure
     when {
-        error != null -> Message(
+        error != null -> CompanionMessage(
             text = with(LocalContext.current) { error.formattedMessage }
                 .ifBlank { stringResource(MR.strings.decode_image_error) },
             onRetry = { page.chapter.pageLoader?.retryPage(page) },
@@ -241,85 +174,6 @@ private fun PagerViewer.process(page: ReaderPage, source: BufferedSource): Buffe
             ImageUtil.splitInHalf(source, if (left) ImageUtil.Side.LEFT else ImageUtil.Side.RIGHT)
         }
         else -> source
-    }
-}
-
-/** Before the first and after the last page of a chapter. */
-@Composable
-private fun Transition(viewer: PagerViewer, transition: ChapterTransition) {
-    val context = rememberReaderContext()
-    val target = transition.to
-    val state = target?.stateFlow?.collectAsState()?.value
-    Column(
-        modifier = Modifier.padding(MaterialTheme.padding.extraLarge),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        AndroidView(
-            factory = {
-                val viewModel = viewer.activity.viewModel
-                val view = ReaderTransitionView(context).apply {
-                    bind(transition, viewer.downloadManager, viewModel.manga, viewModel.state.value.source)
-                }
-                // Only text, but it would keep the tap that turns the pages
-                object : FrameLayout(context) {
-                    override fun dispatchTouchEvent(event: MotionEvent): Boolean = false
-                }.apply { addView(view) }
-            },
-        )
-        when (state) {
-            ReaderChapter.State.Loading -> CombinedCircularProgressIndicator(progress = { 0f })
-            is ReaderChapter.State.Error -> Message(
-                text = stringResource(MR.strings.transition_pages_error, state.error.message.orEmpty()),
-                onRetry = { viewer.activity.requestPreloadChapter(target) },
-            )
-            else -> Unit
-        }
-    }
-}
-
-@Composable
-private fun Message(text: String, onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier.padding(MaterialTheme.padding.large),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(text, textAlign = TextAlign.Center)
-        TextButton(onClick = onRetry) { Text(stringResource(MR.strings.action_retry)) }
-    }
-}
-
-/** The context of this display, light or dark to suit the background of the reader. */
-@Composable
-private fun rememberReaderContext(): Context {
-    val context = LocalContext.current
-    return remember(context) {
-        ContextThemeWrapper(context, R.style.Theme_Tachiyomi).createReaderThemeContext()
-    }
-}
-
-/** Grayscale and inverted colours, the same as `ReaderActivity` puts on the viewer. */
-@Composable
-private fun rememberLayerPaint(preferences: ReaderPreferences): Paint? {
-    val grayscale by preferences.grayscale.collectPreferenceAsState()
-    val inverted by preferences.invertedColors.collectPreferenceAsState()
-    return remember(grayscale, inverted) {
-        if (!grayscale && !inverted) return@remember null
-        val matrix = ColorMatrix()
-        if (grayscale) matrix.setSaturation(0f)
-        if (inverted) {
-            matrix.postConcat(
-                ColorMatrix(
-                    floatArrayOf(
-                        -1f, 0f, 0f, 0f, 255f,
-                        0f, -1f, 0f, 0f, 255f,
-                        0f, 0f, -1f, 0f, 255f,
-                        0f, 0f, 0f, 1f, 0f,
-                    ),
-                ),
-            )
-        }
-        Paint().apply { colorFilter = ColorMatrixColorFilter(matrix) }
     }
 }
 

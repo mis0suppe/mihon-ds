@@ -16,6 +16,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.lifecycleScope
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
+import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import kotlinx.coroutines.launch
 import mihon.dualscreen.companion.turned
 import mihon.dualscreen.display.SecondaryDisplayState
@@ -37,21 +38,29 @@ fun ReaderCompanion(activity: ReaderActivity, loadNextChapter: () -> Unit, loadP
             // The system bars do not turn with the content
             val rotation = active.contentRotation
             Box(if (rotation == 0) Modifier else Modifier.safeDrawingPadding().turned(rotation)) {
-                if (companion.showsPage && viewer is PagerViewer) {
-                    CompanionPage(
+                val continues = companion.continues(viewer)
+                val onControls = { companion.setContinues(viewer, false) }
+                when {
+                    continues && viewer is PagerViewer -> CompanionPage(
                         viewer = viewer,
                         arrangement = active.arrangement,
                         brightness = readerState.brightnessOverlayValue,
-                        onControls = { companion.showsPage = false },
+                        onControls = onControls,
                     )
-                } else {
-                    ReaderPanel(
+                    continues && viewer is WebtoonViewer -> CompanionStrip(
+                        viewer = viewer,
+                        arrangement = active.arrangement,
+                        brightness = readerState.brightnessOverlayValue,
+                        seen = !companion.dimmed,
+                        onControls = onControls,
+                    )
+                    else -> ReaderPanel(
                         viewModel = activity.viewModel,
                         onClose = activity.onBackPressedDispatcher::onBackPressed,
                         onNextChapter = loadNextChapter,
                         onPreviousChapter = loadPreviousChapter,
                         onChapter = { activity.lifecycleScope.launch { activity.viewModel.jumpTo(it) } },
-                        onCompanionPage = { companion.showsPage = true },
+                        onCompanionPage = { companion.setContinues(viewer, true) },
                         onDim = { companion.dimmed = true },
                     )
                 }
