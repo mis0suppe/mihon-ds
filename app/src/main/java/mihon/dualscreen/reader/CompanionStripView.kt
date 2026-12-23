@@ -78,6 +78,10 @@ internal class CompanionStripView(
     var pages by mutableStateOf(emptyList<ReaderPage>())
         private set
 
+    /** The pages laid out on the main display, those the user sees first. */
+    var mainPages by mutableStateOf(emptyList<ReaderPage>())
+        private set
+
     /** The last page of the current chapter while its end is visible here. */
     var finishedPage by mutableStateOf<ReaderPage?>(null)
         private set
@@ -199,6 +203,7 @@ internal class CompanionStripView(
     private fun update() {
         val holders = children.mapNotNull { getChildViewHolder(it) as? PageHolder }.toList()
         pages = holders.mapNotNull { it.page }.let { if (follows) it else it.asReversed() }
+        mainPages = findMainPages()
         val lastPage = viewer.activity.viewModel.state.value.currentChapter?.pages?.lastOrNull()
         finishedPage = holders
             .find { it.page != null && it.page == lastPage && it.isLoaded }
@@ -213,12 +218,10 @@ internal class CompanionStripView(
         scale = main.scaleY,
     )
 
-    /** The pages laid out on the main display, from the edge towards this one. */
-    fun mainPages(): List<ReaderPage> {
-        val pages = main.children
+    private fun findMainPages(): List<ReaderPage> {
+        val (visible, hidden) = main.children.partition { it.bottom > 0 && it.top < main.height }
+        return (visible + hidden)
             .mapNotNull { mainAdapter.items.getOrNull(main.getChildLayoutPosition(it)) as? ReaderPage }
-            .toList()
-        return if (follows) pages else pages.asReversed()
     }
 
     fun scrollMainBy(distance: Float) {

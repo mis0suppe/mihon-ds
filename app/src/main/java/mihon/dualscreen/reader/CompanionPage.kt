@@ -58,6 +58,7 @@ internal fun CompanionPage(
 ) {
     val pager = rememberPagerItems(viewer)
     val item = pager.companionItem(arrangement)
+    LoadPages(listOf(pager.mainItem, item).filterIsInstance<ReaderPage>().distinct())
 
     CompanionSurface(viewer.activity, brightness, onControls) {
         Box(
@@ -79,10 +80,6 @@ internal fun CompanionPage(
     }
 }
 
-/**
- * Never calls `loadPage`: the pager already keeps both neighbours loaded, and for online chapters another call would
- * move the window of the downloads away from the page that is being read.
- */
 @Composable
 private fun PageImage(viewer: PagerViewer, page: ReaderPage) {
     val context = rememberReaderContext()
@@ -184,6 +181,12 @@ private class PagerItems(private val viewer: PagerViewer) {
     /** Changes when a setting makes the pager build all its pages again. */
     var imageSettings by mutableIntStateOf(0)
         private set
+
+    val mainItem: Any?
+        get() {
+            changes
+            return viewer.items.getOrNull(viewer.pager.currentItem)
+        }
 
     fun companionItem(arrangement: DisplayArrangement): Any? {
         changes

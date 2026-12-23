@@ -22,12 +22,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.viewinterop.AndroidView
-import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import mihon.dualscreen.display.DisplayArrangement
 import tachiyomi.presentation.core.components.CombinedCircularProgressIndicator
 
@@ -76,23 +74,8 @@ internal fun CompanionStrip(
                     }
                 }
             }
-            LoadPages(viewer, strip)
+            LoadPages((strip.mainPages + strip.pages).distinct())
             if (seen) ReportEnd(viewer, strip.finishedPage)
-        }
-    }
-}
-
-/**
- * Loads pages that the main display does not reach itself. For online chapters `loadPage` moves the window of the
- * downloads and cancels what is outside, so a page only gets its turn when everything nearer has arrived.
- */
-@Composable
-private fun LoadPages(viewer: WebtoonViewer, strip: CompanionStripView) {
-    val pages = strip.pages
-    LaunchedEffect(pages) {
-        for (page in (strip.mainPages() + pages).distinct()) {
-            if (page.status == Page.State.Queue) page.chapter.pageLoader?.loadPage(page)
-            page.statusFlow.first { it == Page.State.Ready || it is Page.State.Error }
         }
     }
 }
