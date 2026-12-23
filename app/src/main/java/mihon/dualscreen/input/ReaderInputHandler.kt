@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import mihon.app.di.appGraph
+import mihon.dualscreen.reader.toggleCompanionPage
 
 /**
  * Resolves keys and gamepad axes to reader actions before the viewer's own key handling runs. Events that no mapping
@@ -92,7 +93,8 @@ class ReaderInputHandler(
             ReaderAction.PREVIOUS_CHAPTER -> loadPreviousChapter()
             ReaderAction.TOGGLE_MENU -> activity.toggleMenu()
             ReaderAction.OPEN_READER_SETTINGS -> activity.viewModel.openSettingsDialog()
-            // TOGGLE_COMPANION_PAGE and TOGGLE_GUIDED_READING can be stored in old profiles but do nothing yet.
+            ReaderAction.TOGGLE_COMPANION_PAGE -> activity.toggleCompanionPage()
+            // TOGGLE_GUIDED_READING can be stored in old profiles but does nothing yet.
             else -> return false
         }
         return true

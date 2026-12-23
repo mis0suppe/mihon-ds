@@ -262,6 +262,7 @@ private fun actionsForLayer(layer: ReaderInputLayer?): List<ReaderAction> {
             ReaderAction.NEXT_CHAPTER,
             ReaderAction.PREVIOUS_CHAPTER,
             ReaderAction.TOGGLE_MENU,
+            ReaderAction.TOGGLE_COMPANION_PAGE,
             ReaderAction.OPEN_READER_SETTINGS,
         )
         ReaderInputLayer.PAGED -> listOf(
@@ -270,6 +271,7 @@ private fun actionsForLayer(layer: ReaderInputLayer?): List<ReaderAction> {
             ReaderAction.NEXT_PAGE,
             ReaderAction.PREVIOUS_PAGE,
             ReaderAction.TOGGLE_MENU,
+            ReaderAction.TOGGLE_COMPANION_PAGE,
         )
         ReaderInputLayer.WEBTOON -> listOf(
             ReaderAction.SCROLL_DOWN,

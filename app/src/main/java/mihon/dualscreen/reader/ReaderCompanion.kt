@@ -9,15 +9,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.lifecycleScope
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
 import kotlinx.coroutines.launch
 import mihon.dualscreen.companion.turned
 import mihon.dualscreen.display.SecondaryDisplayState
@@ -30,30 +28,42 @@ fun ReaderCompanion(activity: ReaderActivity, loadNextChapter: () -> Unit, loadP
     val state by displays.state.collectAsState(remember { displays.current })
     val active = state as? SecondaryDisplayState.Active ?: return
     val display = remember(active.displayId) { displays.getDisplay(active) } ?: return
-    var dimmed by rememberSaveable { mutableStateOf(false) }
+    val companion = remember(activity) { activity.companionState }
+    val readerState by activity.viewModel.state.collectAsState()
+    val viewer = readerState.viewer
 
     ReaderPresentation(activity, display) {
         Surface(Modifier.fillMaxSize()) {
             // The system bars do not turn with the content
             val rotation = active.contentRotation
             Box(if (rotation == 0) Modifier else Modifier.safeDrawingPadding().turned(rotation)) {
-                ReaderPanel(
-                    viewModel = activity.viewModel,
-                    onClose = activity.onBackPressedDispatcher::onBackPressed,
-                    onNextChapter = loadNextChapter,
-                    onPreviousChapter = loadPreviousChapter,
-                    onChapter = { activity.lifecycleScope.launch { activity.viewModel.jumpTo(it) } },
-                    onDim = { dimmed = true },
-                )
+                if (companion.showsPage && viewer is PagerViewer) {
+                    CompanionPage(
+                        viewer = viewer,
+                        arrangement = active.arrangement,
+                        brightness = readerState.brightnessOverlayValue,
+                        onControls = { companion.showsPage = false },
+                    )
+                } else {
+                    ReaderPanel(
+                        viewModel = activity.viewModel,
+                        onClose = activity.onBackPressedDispatcher::onBackPressed,
+                        onNextChapter = loadNextChapter,
+                        onPreviousChapter = loadPreviousChapter,
+                        onChapter = { activity.lifecycleScope.launch { activity.viewModel.jumpTo(it) } },
+                        onCompanionPage = { companion.showsPage = true },
+                        onDim = { companion.dimmed = true },
+                    )
+                }
             }
         }
         // Takes the whole gesture, so that the tap that wakes the display does nothing else
-        if (dimmed) {
+        if (companion.dimmed) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(Color.Black)
-                    .pointerInput(Unit) { detectTapGestures { dimmed = false } },
+                    .pointerInput(Unit) { detectTapGestures { companion.dimmed = false } },
             )
         }
     }

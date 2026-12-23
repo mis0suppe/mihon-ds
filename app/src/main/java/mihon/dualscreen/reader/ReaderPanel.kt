@@ -56,6 +56,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import mihon.dualscreen.companion.PanelRow
 import mihon.dualscreen.companion.PanelTabs
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Book
 import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.Settings
@@ -78,6 +79,7 @@ internal fun ReaderPanel(
     onNextChapter: () -> Unit,
     onPreviousChapter: () -> Unit,
     onChapter: (ReaderChapter) -> Unit,
+    onCompanionPage: () -> Unit,
     onDim: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
@@ -125,6 +127,7 @@ internal fun ReaderPanel(
             onPickMode = { pickingMode = it },
             onNextChapter = onNextChapter,
             onPreviousChapter = onPreviousChapter,
+            onCompanionPage = onCompanionPage,
             onSettings = viewModel::openSettingsDialog,
             onDim = onDim,
         )
@@ -278,6 +281,7 @@ private fun BottomRow(
     onPickMode: (Boolean) -> Unit,
     onNextChapter: () -> Unit,
     onPreviousChapter: () -> Unit,
+    onCompanionPage: () -> Unit,
     onSettings: () -> Unit,
     onDim: () -> Unit,
 ) {
@@ -304,6 +308,10 @@ private fun BottomRow(
             }
             IconToggleButton(checked = pickingMode, onCheckedChange = onPickMode) {
                 Icon(ReadingMode.RIGHT_TO_LEFT.icon, stringResource(MR.strings.pref_category_reading_mode))
+            }
+            // Only paged viewers have a page next to the current one
+            IconButton(onClick = onCompanionPage, enabled = state.viewer is PagerViewer) {
+                Icon(MaterialSymbols.Rounded.Book, stringResource(MR.strings.reader_panel_companion_page))
             }
             IconButton(onClick = onDim) {
                 Icon(MaterialSymbols.RoundedFilled.VisibilityOff, stringResource(MR.strings.reader_panel_dim))
