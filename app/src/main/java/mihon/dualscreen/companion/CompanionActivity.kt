@@ -23,7 +23,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil
@@ -31,7 +30,6 @@ import eu.kanade.tachiyomi.util.view.setComposeContent
 import eu.kanade.tachiyomi.util.view.setSecureScreen
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -40,6 +38,7 @@ import logcat.LogPriority
 import mihon.app.di.appGraph
 import mihon.dualscreen.display.SecondaryDisplayState
 import mihon.dualscreen.display.dualScreenGraph
+import mihon.dualscreen.secureScreenChanges
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.presentation.core.util.collectAsState
 import kotlin.time.Duration
@@ -106,13 +105,7 @@ class CompanionActivity : BaseActivity() {
     }
 
     private fun mirrorSecureScreen() {
-        combine(
-            securityPreferences.secureScreen.changes(),
-            appGraph.basePreferences.incognitoMode.changes(),
-        ) { mode, incognito ->
-            mode == SecurityPreferences.SecureScreenMode.ALWAYS ||
-                (mode == SecurityPreferences.SecureScreenMode.INCOGNITO && incognito)
-        }
+        secureScreenChanges()
             .onEach(window::setSecureScreen)
             .launchIn(lifecycleScope)
     }
@@ -191,7 +184,7 @@ class CompanionActivity : BaseActivity() {
 }
 
 /** Turns content and touch input. Dialogs are windows of their own and stay as they are. */
-private fun Modifier.turned(degrees: Int): Modifier = layout { measurable, constraints ->
+internal fun Modifier.turned(degrees: Int): Modifier = layout { measurable, constraints ->
     val width = constraints.maxWidth
     val height = constraints.maxHeight
     val placeable = measurable.measure(

@@ -97,6 +97,7 @@ import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import mihon.dualscreen.input.ReaderInputHandler
+import mihon.dualscreen.reader.ReaderCompanion
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
@@ -278,6 +279,8 @@ class ReaderActivity : BaseActivity() {
 
             AppBars(state = state)
         }
+
+        ReaderCompanion(this@ReaderActivity, ::loadNextChapter, ::loadPreviousChapter)
 
         val onDismissRequest = viewModel::closeDialog
         when (state.dialog) {

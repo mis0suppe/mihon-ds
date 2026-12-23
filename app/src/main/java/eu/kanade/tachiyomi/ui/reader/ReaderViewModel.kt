@@ -180,7 +180,7 @@ class ReaderViewModel(
     /**
      * The visible page index of the currently loaded chapter. Used to restore from process kill.
      */
-    private var chapterPageIndex = savedState.get<Int>("page_index") ?: -1
+    internal var chapterPageIndex = savedState.get<Int>("page_index") ?: -1
         set(value) {
             savedState["page_index"] = value
             field = value
@@ -217,7 +217,7 @@ class ReaderViewModel(
     /**
      * Chapter list for the active manga. Loaded by [init].
      */
-    private lateinit var chapterList: List<ReaderChapter>
+    internal lateinit var chapterList: List<ReaderChapter>
 
     private suspend fun loadChapterList(): List<ReaderChapter> {
         val manga = manga!!
@@ -437,7 +437,7 @@ class ReaderViewModel(
     /**
      * Called when the user is going to load the prev/next chapter through the toolbar buttons.
      */
-    private suspend fun loadAdjacent(chapter: ReaderChapter) {
+    internal suspend fun loadAdjacent(chapter: ReaderChapter) {
         val loader = loader ?: return
 
         logcat { "Loading adjacent ${chapter.chapter.url}" }
