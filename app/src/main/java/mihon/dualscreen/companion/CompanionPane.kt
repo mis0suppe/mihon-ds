@@ -1,15 +1,9 @@
 package mihon.dualscreen.companion
 
 import android.app.Activity
-import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,10 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Constraints
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import eu.kanade.tachiyomi.util.view.setComposeContent
@@ -66,15 +58,16 @@ fun ComponentActivity.setContentWithPane(content: @Composable () -> Unit) = setC
         if (paneIsGone) saved.removeState(CompanionPlace.Pane.toString())
     }
 
+    val width = windowBounds.width
     Box(Modifier.fillMaxSize()) {
         // Always the same structure, so that the content is not composed anew when the window is divided
-        InHalf(halves?.let { WindowHalf(from = 0, to = it.leftEnd, isLeft = true) }) {
+        InHalf(halves?.let { HalfBounds(from = 0, to = it.leftEnd, windowWidth = width) }) {
             RightHalfGoesBackFirst(enabled = halves != null) {
                 CompositionLocalProvider(LocalCompanionTarget provides target, content = content)
             }
         }
         if (halves != null) {
-            InHalf(WindowHalf(from = halves.rightStart, to = windowBounds.width, isLeft = false)) {
+            InHalf(HalfBounds(from = halves.rightStart, to = width, windowWidth = width)) {
                 val previousIsGone = CompanionBridge.companion.let { it == null || it.place == CompanionPlace.Pane }
                 if (CompanionBridge.companionWanted == CompanionPlace.Pane && previousIsGone) {
                     saved.SaveableStateProvider(CompanionPlace.Pane.toString()) {
@@ -120,42 +113,4 @@ private fun RightHalfGoesBackFirst(enabled: Boolean, content: @Composable () -> 
     )
     val provided = if (enabled) arrayOf(LocalNavigationEventDispatcherOwner provides left) else emptyArray()
     CompositionLocalProvider(*provided, content = content)
-}
-
-/** A half of the window, from its left to its right edge in pixels. */
-internal data class WindowHalf(val from: Int, val to: Int, val isLeft: Boolean)
-
-/** Null when the window is not divided. */
-internal val LocalWindowHalf = compositionLocalOf<WindowHalf?> { null }
-
-/** Places [content] in a half, where it sees the size of a phone. Without a half it fills the window. */
-@Composable
-private fun InHalf(half: WindowHalf?, content: @Composable () -> Unit) {
-    val whole = LocalConfiguration.current
-    val density = LocalDensity.current.density
-    val configuration = remember(whole, half, density) {
-        if (half == null) return@remember whole
-        val size = PaneRules.halfSize(half.to - half.from, density, whole.screenHeightDp, whole.smallestScreenWidthDp)
-        Configuration(whole).apply {
-            screenWidthDp = size.widthDp
-            screenHeightDp = size.heightDp
-            smallestScreenWidthDp = size.smallestDp
-            orientation =
-                if (size.landscape) Configuration.ORIENTATION_LANDSCAPE else Configuration.ORIENTATION_PORTRAIT
-        }
-    }
-    CompositionLocalProvider(LocalConfiguration provides configuration, LocalWindowHalf provides half) {
-        Box(if (half == null) Modifier else Modifier.inHalf(half)) { content() }
-    }
-}
-
-/** In pixels from the left edge, also in languages that are written from right to left. */
-@Composable
-private fun Modifier.inHalf(half: WindowHalf): Modifier {
-    // What lies at the other edge of the window does not reach into this half
-    val otherSide = if (half.isLeft) WindowInsetsSides.Right else WindowInsetsSides.Left
-    return layout { measurable, constraints ->
-        val placeable = measurable.measure(Constraints.fixed(half.to - half.from, constraints.maxHeight))
-        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(half.from, 0) }
-    }.consumeWindowInsets(WindowInsets.safeDrawing.only(otherSide))
 }

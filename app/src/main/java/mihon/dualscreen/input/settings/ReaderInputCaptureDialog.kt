@@ -6,7 +6,6 @@ import android.view.View
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -14,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import mihon.dualscreen.companion.AlertDialog
 import mihon.dualscreen.input.ReaderInputCaptureState
 import mihon.dualscreen.input.ReaderInputMapping
 import mihon.dualscreen.input.ReaderInputTrigger
