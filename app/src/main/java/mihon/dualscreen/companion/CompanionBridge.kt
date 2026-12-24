@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.Lifecycle
 import cafe.adriel.voyager.core.screen.Screen
@@ -144,6 +145,16 @@ object CompanionBridge {
             selectedTab = tab
             mainConfiguration = configuration
         }
+    }
+
+    /** Behind the status bar of the main window, null while there is nothing to match. */
+    internal var statusBarColor by mutableStateOf<Color?>(null)
+        private set
+
+    /** Hook for MainActivity, whose banners reach behind the status bar and decide the color of its icons. */
+    @Composable
+    fun ReportStatusBarColor(color: Color) {
+        SideEffect { statusBarColor = color }
     }
 
     /** Hook for an open source, whose filters belong to its screen. */

@@ -114,6 +114,7 @@ import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
 import mihon.core.migration.Migrator
 import mihon.domain.database.repository.DatabaseRepository
+import mihon.dualscreen.companion.CompanionBridge
 import mihon.dualscreen.companion.DualScreenNavigatorHost
 import mihon.dualscreen.companion.setContentWithPane
 import mihon.feature.support.SupportUsScreen
@@ -224,6 +225,7 @@ class MainActivity : BaseActivity() {
                 incognito -> IncognitoModeBannerBackgroundColor
                 else -> MaterialTheme.colorScheme.surface
             }
+            CompanionBridge.ReportStatusBarColor(statusBarBackgroundColor)
             LaunchedEffect(isSystemInDarkTheme, statusBarBackgroundColor) {
                 // Draw edge-to-edge and set system bars color to transparent
                 val lightStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.BLACK)

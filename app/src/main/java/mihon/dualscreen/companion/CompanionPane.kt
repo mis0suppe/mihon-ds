@@ -2,8 +2,15 @@ package mihon.dualscreen.companion
 
 import android.app.Activity
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -79,9 +86,18 @@ fun ComponentActivity.setContentWithPane(content: @Composable () -> Unit) = setC
                 } else {
                     Surface(Modifier.fillMaxSize()) {}
                 }
+                StatusBarBackground()
             }
         }
     }
+}
+
+/** Continues the color of a banner in the left half, because the icons of the status bar only suit that one. */
+@Composable
+private fun StatusBarBackground() {
+    val color = CompanionBridge.statusBarColor ?: return
+    if (color == MaterialTheme.colorScheme.surface) return
+    Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(color))
 }
 
 @Composable
