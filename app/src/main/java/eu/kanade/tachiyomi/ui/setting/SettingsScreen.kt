@@ -21,6 +21,7 @@ import eu.kanade.presentation.util.DefaultNavigatorScreenTransition
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
+import mihon.dualscreen.companion.SettingsPages
 import tachiyomi.presentation.core.components.TwoPanelBox
 
 class SettingsScreen(
@@ -42,6 +43,7 @@ class SettingsScreen(
                 },
                 onBackPressed = null,
             ) {
+                SettingsPages.Keep(this, it)
                 val pop: () -> Unit = {
                     if (it.canPop) {
                         it.pop()
@@ -63,6 +65,7 @@ class SettingsScreen(
                 },
                 onBackPressed = null,
             ) {
+                SettingsPages.Keep(this, it)
                 val insets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)
                 TwoPanelBox(
                     modifier = Modifier
