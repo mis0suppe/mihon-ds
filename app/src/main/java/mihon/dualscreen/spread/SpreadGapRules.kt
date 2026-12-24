@@ -21,11 +21,15 @@ internal data class Halves(val leftEnd: Int, val rightStart: Int)
 /** What lies between the two pages. */
 internal sealed interface SpreadGap {
 
+    val size: Int
+
     /** @param left Where the viewer starts in the window. */
     fun halves(width: Int, left: Int): Halves
 
     /** The edges of a fold or hinge in the window. */
     data class Measured(val from: Int, val to: Int) : SpreadGap {
+        override val size = to - from
+
         override fun halves(width: Int, left: Int) = Halves(
             leftEnd = (from - left).coerceIn(0, width),
             rightStart = (to - left).coerceIn(0, width),
@@ -33,7 +37,7 @@ internal sealed interface SpreadGap {
     }
 
     /** A gap of this size in the middle. */
-    data class Centered(val size: Int) : SpreadGap {
+    data class Centered(override val size: Int) : SpreadGap {
         override fun halves(width: Int, left: Int): Halves {
             val leftEnd = ((width - size) / 2).coerceAtLeast(0)
             return Halves(leftEnd, (leftEnd + size).coerceAtMost(width))

@@ -5,7 +5,7 @@ import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 /**
  * Implementation of a left to right PagerViewer.
  */
-class L2RPagerViewer(activity: ReaderActivity) : PagerViewer(activity) {
+open class L2RPagerViewer(activity: ReaderActivity) : PagerViewer(activity) {
     /**
      * Creates a new left to right pager.
      */
@@ -17,7 +17,7 @@ class L2RPagerViewer(activity: ReaderActivity) : PagerViewer(activity) {
 /**
  * Implementation of a right to left PagerViewer.
  */
-class R2LPagerViewer(activity: ReaderActivity) : PagerViewer(activity) {
+open class R2LPagerViewer(activity: ReaderActivity) : PagerViewer(activity) {
     /**
      * Creates a new right to left pager.
      */

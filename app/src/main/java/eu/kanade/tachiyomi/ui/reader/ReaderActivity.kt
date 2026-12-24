@@ -52,7 +52,6 @@ import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.ReaderContentOverlay
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
-import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
@@ -98,6 +97,8 @@ import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import mihon.dualscreen.input.ReaderInputHandler
 import mihon.dualscreen.reader.ReaderCompanion
+import mihon.dualscreen.spread.ReaderPageNumber
+import mihon.dualscreen.spread.spreadViewerChanges
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
@@ -223,6 +224,13 @@ class ReaderActivity : BaseActivity() {
             .onEach(::setChapters)
             .launchIn(lifecycleScope)
 
+        spreadViewerChanges()
+            .onEach {
+                updateViewer()
+                viewModel.state.value.viewerChapters?.let(::setChapters)
+            }
+            .launchIn(lifecycleScope)
+
         viewModel.eventFlow
             .onEach { event ->
                 when (event) {
@@ -266,9 +274,8 @@ class ReaderActivity : BaseActivity() {
 
         Box(modifier = Modifier.fillMaxSize()) {
             if (!state.menuVisible && showPageNumber) {
-                ReaderPageIndicator(
-                    currentPage = state.currentPage,
-                    totalPages = state.totalPages,
+                ReaderPageNumber(
+                    state = state,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding(),

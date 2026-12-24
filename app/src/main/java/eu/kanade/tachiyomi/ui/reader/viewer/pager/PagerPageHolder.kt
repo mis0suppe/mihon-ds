@@ -32,7 +32,7 @@ import tachiyomi.i18n.MR
  * View of the ViewPager that contains a page of a chapter.
  */
 @SuppressLint("ViewConstructor")
-class PagerPageHolder(
+open class PagerPageHolder(
     readerThemedContext: Context,
     val viewer: PagerViewer,
     val page: ReaderPage,
@@ -43,6 +43,8 @@ class PagerPageHolder(
      */
     override val item
         get() = page
+
+    protected open val zoomsLandscapeImage: Boolean get() = viewer.config.landscapeZoom
 
     /**
      * Loading progress bar to indicate the current progress.
@@ -170,7 +172,7 @@ class PagerPageHolder(
                         minimumScaleType = viewer.config.imageScaleType,
                         cropBorders = viewer.config.imageCropBorders,
                         zoomStartPosition = viewer.config.imageZoomType,
-                        landscapeZoom = viewer.config.landscapeZoom,
+                        landscapeZoom = zoomsLandscapeImage,
                     ),
                 )
                 if (!isAnimated) {
@@ -186,7 +188,7 @@ class PagerPageHolder(
         }
     }
 
-    private fun process(page: ReaderPage, imageSource: BufferedSource): BufferedSource {
+    protected open fun process(page: ReaderPage, imageSource: BufferedSource): BufferedSource {
         if (viewer.config.dualPageRotateToFit) {
             return rotateDualPage(imageSource)
         }
