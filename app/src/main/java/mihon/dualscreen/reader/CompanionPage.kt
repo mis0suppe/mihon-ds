@@ -1,6 +1,5 @@
 package mihon.dualscreen.reader
 
-import android.database.DataSetObserver
 import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,17 +19,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.viewpager.widget.DirectionalViewPager
-import androidx.viewpager.widget.ViewPager
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
-import eu.kanade.tachiyomi.ui.reader.viewer.pager.L2RPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
-import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewerAdapter
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +33,6 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.dualscreen.display.DisplayArrangement
 import okio.Buffer
-import okio.BufferedSource
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
@@ -135,7 +129,7 @@ private suspend fun ReaderPageImageView.showPage(viewer: PagerViewer, page: Read
     val config = viewer.config
     val buffer = withContext(Dispatchers.IO) { stream().use { Buffer().readFrom(it) } }
     val (source, animated, background) = withContext(Dispatchers.Default) {
-        val source = viewer.process(page, buffer)
+        val source = viewer.pictureSettings.process(buffer, second = page is InsertPage)
         val animated = ImageUtil.isAnimatedAndSupported(source)
         val background = if (!animated && config.automaticBackground) {
             ImageUtil.chooseBackground(context, source.peek().inputStream())
@@ -156,22 +150,6 @@ private suspend fun ReaderPageImageView.showPage(viewer: PagerViewer, page: Read
             landscapeZoom = config.landscapeZoom,
         ),
     )
-}
-
-/** The pager itself adds the second half of a split page to its items. */
-private fun PagerViewer.process(page: ReaderPage, source: BufferedSource): BufferedSource {
-    val second = page is InsertPage
-    return when {
-        config.dualPageRotateToFit -> {
-            if (!ImageUtil.isWideImage(source)) return source
-            ImageUtil.rotateImage(source, if (config.dualPageRotateToFitInvert) -90f else 90f)
-        }
-        config.dualPageSplit && (second || ImageUtil.isWideImage(source)) -> {
-            val left = CompanionPageRules.showsLeftHalf(second, this is L2RPagerViewer, config.dualPageInvert)
-            ImageUtil.splitInHalf(source, if (left) ImageUtil.Side.LEFT else ImageUtil.Side.RIGHT)
-        }
-        else -> source
-    }
 }
 
 /** Makes the items and the position of the pager readable for a composition. */
@@ -200,29 +178,10 @@ private class PagerItems(private val viewer: PagerViewer) {
     }
 
     fun observe(): () -> Unit {
-        val pager = viewer.pager
-        val adapter = pager.adapter
-        val onPage = object : ViewPager.SimpleOnPageChangeListener() {
-            override fun onPageSelected(position: Int) {
-                changes++
-            }
-        }
-        val onItems = object : DataSetObserver() {
-            override fun onChanged() {
-                changes++
-            }
-        }
-        val onAdapter = DirectionalViewPager.OnAdapterChangeListener { _, _, _ -> imageSettings++ }
-        pager.addOnPageChangeListener(onPage)
-        pager.addOnAdapterChangeListener(onAdapter)
-        adapter?.registerDataSetObserver(onItems)
+        val stop = viewer.observeItems(onChanged = { changes++ }, onRebuilt = { imageSettings++ })
         // Whatever happened since the first composition
         changes++
-        return {
-            pager.removeOnPageChangeListener(onPage)
-            pager.removeOnAdapterChangeListener(onAdapter)
-            adapter?.unregisterDataSetObserver(onItems)
-        }
+        return stop
     }
 }
 
@@ -235,9 +194,6 @@ private fun rememberPagerItems(viewer: PagerViewer): PagerItems {
     }
     return items
 }
-
-private val PagerViewer.items: List<Any>
-    get() = (pager.adapter as? PagerViewerAdapter)?.items.orEmpty()
 
 private fun PagerViewer.turnTwoPages() {
     val items = items
