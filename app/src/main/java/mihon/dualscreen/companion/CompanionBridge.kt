@@ -31,12 +31,24 @@ import tachiyomi.domain.category.model.Category
  * The navigator of one host.
  *
  * @property composed The screens that are still in the composition, including those animating out.
+ * @property displayId The display the host is on.
  */
 class HostNavigator(
     val navigator: Navigator,
     val composed: SnapshotStateList<Screen>,
     val lifecycle: Lifecycle,
+    val displayId: Int,
 )
+
+/** The screens over the companion's panel, and the display they were on. */
+internal data class OpenedScreens(val displayId: Int, val screens: List<Screen>) {
+
+    /**
+     * What has to be opened again once the companion is gone and [displayId] is the second display. Nothing while the
+     * display stays the same: Android recreates the companion there, for example for dark mode, with its screens.
+     */
+    fun leftBehindFor(displayId: Int?): List<Screen> = if (displayId == this.displayId) emptyList() else screens
+}
 
 /**
  * What the library on the main display shows.
@@ -61,7 +73,14 @@ object CompanionBridge {
     internal var companionWanted by mutableStateOf(false)
 
     /** Outlives the companion: Android destroys it before the main display learns that a display is gone. */
-    internal var companionScreens = emptyList<Screen>()
+    internal var companionScreens: OpenedScreens? = null
+
+    /** To be opened on the main display, from where they move on to a new companion. */
+    internal fun takeLeftBehind(displayId: Int?): List<Screen> {
+        val screens = companionScreens?.leftBehindFor(displayId).orEmpty()
+        if (screens.isNotEmpty()) companionScreens = null
+        return screens
+    }
 
     private var selectedTab by mutableStateOf<Tab>(LibraryTab)
 

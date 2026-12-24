@@ -180,6 +180,21 @@ class CompanionRoutingTest {
         CompanionRouting.screenBelow(listOf(root, manga), root, shownOnMain = null) shouldBe root
     }
 
+    @Test
+    fun `screens stay with a companion that is only recreated`() {
+        val opened = OpenedScreens(displayId = 2, screens = listOf(StatsScreen()))
+
+        opened.leftBehindFor(displayId = 2) shouldBe emptyList()
+    }
+
+    @Test
+    fun `screens are left behind when another display takes over or none is there`() {
+        val opened = OpenedScreens(displayId = 2, screens = listOf(StatsScreen()))
+
+        opened.leftBehindFor(displayId = 3) shouldBe opened.screens
+        opened.leftBehindFor(displayId = null) shouldBe opened.screens
+    }
+
     private object UnknownScreen : Screen {
         private fun readResolve(): Any = UnknownScreen
 

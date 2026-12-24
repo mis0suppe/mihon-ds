@@ -19,6 +19,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import cafe.adriel.voyager.core.screen.Screen
@@ -59,7 +60,7 @@ fun DualScreenNavigatorHost(navigator: Navigator, modifier: Modifier = Modifier)
             if (CompanionBridge.main === self) CompanionBridge.main = null
             if (activity?.isFinishing == true) {
                 CompanionBridge.companionWanted = false
-                CompanionBridge.companionScreens = emptyList()
+                CompanionBridge.companionScreens = null
             }
         }
     }
@@ -68,13 +69,21 @@ fun DualScreenNavigatorHost(navigator: Navigator, modifier: Modifier = Modifier)
     // Never keep a screen waiting for a companion that does not come up
     var companionFailed by remember(displayId) { mutableStateOf(false) }
     LaunchedEffect(displayId, companion == null) {
+        // Read again: after unplugging, the companion is gone before the state changes
+        val target = (displays.current as? SecondaryDisplayState.Active)?.displayId
         if (displayId == null || companion != null) {
             companionFailed = false
+            // Another display was chosen or took over. This runs again when the old companion is gone
+            if (companion != null && target != null && companion.displayId != target) {
+                CompanionBridge.companionWanted = false
+            }
             return@LaunchedEffect
         }
         CompanionBridge.companionWanted = true
-        // Read again: after unplugging, the companion is gone before the state changes
-        (displays.current as? SecondaryDisplayState.Active)?.let { CompanionActivity.start(context, it.displayId) }
+        if (target != null) {
+            navigator.openLeftBehind(target)
+            CompanionActivity.start(context, target)
+        }
         delay(COMPANION_START_TIMEOUT)
         logcat { "Companion did not start on display $displayId" }
         companionFailed = true
@@ -82,13 +91,8 @@ fun DualScreenNavigatorHost(navigator: Navigator, modifier: Modifier = Modifier)
     LaunchedEffect(displayId == null) {
         if (displayId != null) return@LaunchedEffect
         CompanionBridge.companionWanted = false
-        val screens = CompanionBridge.companionScreens
-        CompanionBridge.companionScreens = emptyList()
-        if (screens.isEmpty()) return@LaunchedEffect
-        // A screen cannot be shown twice, so wait until the companion has let go of it
         snapshotFlow { CompanionBridge.companion }.first { it == null }
-        withFrameNanos {}
-        navigator.push(screens)
+        navigator.openLeftBehind(displayId = null)
     }
 
     if (displayId != null && companion != null) {
@@ -123,6 +127,16 @@ fun DualScreenNavigatorHost(navigator: Navigator, modifier: Modifier = Modifier)
     )
 }
 
+/**
+ * Only once the companion is gone, because a screen cannot be shown twice. The screens are taken at the very end:
+ * another display may appear while this waits, and then the next call has to find them.
+ */
+private suspend fun Navigator.openLeftBehind(displayId: Int?) {
+    withFrameNanos {}
+    val screens = CompanionBridge.takeLeftBehind(displayId)
+    if (screens.isNotEmpty()) push(screens)
+}
+
 /** The companion's own stack over its panel. Does not know which kind of window it is in. */
 @Composable
 fun CompanionNavigatorHost(modifier: Modifier = Modifier) {
@@ -136,7 +150,7 @@ fun CompanionNavigatorHost(modifier: Modifier = Modifier) {
             onDispose { if (CompanionBridge.companion === self) CompanionBridge.companion = null }
         }
         val opened = navigator.items.drop(1)
-        SideEffect { CompanionBridge.companionScreens = opened }
+        SideEffect { CompanionBridge.companionScreens = OpenedScreens(self.displayId, opened) }
 
         // MainActivity does the same for its own stack
         val incognitoMode = LocalContext.current.appGraph.basePreferences.incognitoMode
@@ -147,7 +161,7 @@ fun CompanionNavigatorHost(modifier: Modifier = Modifier) {
                 .collect {
                     if (CompanionRouting.closesWithIncognito(navigator.items)) {
                         navigator.popUntilRoot()
-                        CompanionBridge.companionScreens = emptyList()
+                        CompanionBridge.companionScreens = null
                     }
                 }
         }
@@ -167,7 +181,15 @@ fun CompanionNavigatorHost(modifier: Modifier = Modifier) {
 @Composable
 private fun rememberHostNavigator(navigator: Navigator): HostNavigator {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    return remember(navigator, lifecycle) { HostNavigator(navigator, mutableStateListOf(), lifecycle) }
+    val context = LocalContext.current
+    return remember(navigator, lifecycle) {
+        HostNavigator(
+            navigator = navigator,
+            composed = mutableStateListOf(),
+            lifecycle = lifecycle,
+            displayId = ContextCompat.getDisplayOrDefault(context).displayId,
+        )
+    }
 }
 
 /**
