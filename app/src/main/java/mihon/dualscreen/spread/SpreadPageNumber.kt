@@ -16,13 +16,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel
+import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
+import mihon.dualscreen.guided.guidedReading
 
-/** Hook for the reader: upstream's page number, or the numbers of both visible pages. */
+/** Hook for the reader: upstream's page number, with the panel in guided reading, or both visible pages. */
 @Composable
 fun ReaderPageNumber(state: ReaderViewModel.State, modifier: Modifier = Modifier) {
     val spreads = (state.viewer as? SpreadViewer)?.spreads
     val item = spreads?.visible?.collectAsState()?.value
     if (item == null) {
+        val guided = (state.viewer as? PagerViewer)?.activity?.guidedReading?.page?.collectAsState()?.value
+        val panel = guided?.steps?.panel
+        if (panel != null && state.currentPage > 0 && state.totalPages > 0) {
+            val text = "${state.currentPage} / ${state.totalPages} · ${panel + 1}/${guided.steps.count}"
+            Box(modifier) { OutlinedText(text) }
+            return
+        }
         ReaderPageIndicator(currentPage = state.currentPage, totalPages = state.totalPages, modifier = modifier)
         return
     }
@@ -37,15 +46,20 @@ fun ReaderPageNumber(state: ReaderViewModel.State, modifier: Modifier = Modifier
                 .fillMaxWidth(if (hasGap) 0.5f else 1f)
                 .align(if (spreads.rightToLeft) AbsoluteAlignment.CenterRight else AbsoluteAlignment.CenterLeft),
         ) {
-            val style = TextStyle(
-                color = Color(235, 235, 235),
-                fontSize = MaterialTheme.typography.bodySmall.fontSize,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
-            )
-            // The outline of upstream's ReaderPageIndicator
-            Text(text, style = style.copy(color = Color(45, 45, 45), drawStyle = Stroke(width = 4f)))
-            Text(text, style = style)
+            OutlinedText(text)
         }
     }
+}
+
+/** Like upstream's `ReaderPageIndicator`. */
+@Composable
+private fun OutlinedText(text: String) {
+    val style = TextStyle(
+        color = Color(235, 235, 235),
+        fontSize = MaterialTheme.typography.bodySmall.fontSize,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp,
+    )
+    Text(text, style = style.copy(color = Color(45, 45, 45), drawStyle = Stroke(width = 4f)))
+    Text(text, style = style)
 }
