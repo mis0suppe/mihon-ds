@@ -1,0 +1,211 @@
+package mihon.dualscreen.guided
+
+import android.graphics.PointF
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.view.children
+import androidx.core.view.isVisible
+import androidx.viewpager.widget.ViewPager
+import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
+import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.ui.reader.model.InsertPage
+import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
+import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
+import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
+import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerPageHolder
+import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
+import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
+import eu.kanade.tachiyomi.ui.reader.viewer.pager.VerticalPagerViewer
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import mihon.dualscreen.reader.items
+import mihon.dualscreen.reader.observeItems
+import mihon.dualscreen.reader.pictureSettings
+import mihon.dualscreen.spread.SpreadViewer
+
+/** Guides through the panels in whichever viewer the reader has, as long as guided reading is on. */
+internal suspend fun ReaderActivity.guideReading() {
+    val viewers = viewModel.state.map { it.viewer }.distinctUntilChanged()
+    var last: Viewer? = null
+    combine(viewers, guidedReadingPreferences.enabled.changes(), ::Pair).collectLatest { (viewer, _) ->
+        if (viewer != null && viewer === last && viewer is PagerViewer && viewer !is SpreadViewer) {
+            // Switched on or off. The pages are built for one of both, see `PagerPageHolder.zoomsLandscapeImage`.
+            viewer.config.imagePropertyChangedListener?.invoke()
+        }
+        last = viewer
+        if (viewer is PagerViewer && viewer.isGuided) {
+            GuidedPager(viewer).run()
+        } else if (viewer != null) {
+            guidedReading.show(null, null, rightToLeft = false, backwards = false)
+        }
+    }
+}
+
+/** For the tap zones and the keys. */
+internal fun PagerViewer.stepPanel(forward: Boolean) {
+    val guided = activity.guidedReading
+    if (guided.page.value?.panel != null && activity.viewModel.state.value.menuVisible) {
+        activity.hideMenu()
+        // This puts the panel in focus
+        if (!guided.isPanelShown) return
+    }
+    guided.step(forward)
+}
+
+/** Whether a step to the right goes on in the reading order. */
+internal val PagerViewer.rightIsNext: Boolean
+    get() = this !is R2LPagerViewer
+
+/** Connects a pager of upstream with [GuidedReading]: tells it what is visible, and shows the panel in focus. */
+private class GuidedPager(private val viewer: PagerViewer) {
+    private val activity = viewer.activity
+    private val pager = viewer.pager
+    private val guided = activity.guidedReading
+
+    /** The items go from left to right. */
+    private val forwardOffset = if (viewer.rightIsNext) 1 else -1
+
+    private var lastItem: Any? = null
+    private var scrollState = ViewPager.SCROLL_STATE_IDLE
+
+    /** The images that were zoomed. All but the visible one are left alone again when the pager stands still. */
+    private val focuses = mutableMapOf<SubsamplingScaleImageView, PanelFocus>()
+    private var shown: Shown? = null
+
+    private data class Shown(
+        val image: SubsamplingScaleImageView,
+        val panel: PanelBox,
+        val width: Int = image.width,
+        val height: Int = image.height,
+    )
+
+    suspend fun run() = coroutineScope {
+        // Handled one message later, because the pager gets its items before it moves to the right one
+        val changes = Channel<Unit>(Channel.CONFLATED)
+        val changed: () -> Unit = { changes.trySend(Unit) }
+
+        val stopObserving = viewer.observeItems(onChanged = changed, onRebuilt = changed)
+        val onScroll = object : ViewPager.SimpleOnPageChangeListener() {
+            override fun onPageScrollStateChanged(state: Int) {
+                scrollState = state
+                changed()
+            }
+        }
+        val onLayout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> changed() }
+        val onHolders = object : ViewGroup.OnHierarchyChangeListener {
+            override fun onChildViewAdded(parent: View, child: View) = observe(child, changed)
+            override fun onChildViewRemoved(parent: View, child: View) = Unit
+        }
+        val tapListener = pager.tapListener
+        pager.addOnPageChangeListener(onScroll)
+        pager.addOnLayoutChangeListener(onLayout)
+        pager.setOnHierarchyChangeListener(onHolders)
+        pager.children.forEach { observe(it, changed) }
+        pager.tapListener = ::onTap
+        try {
+            launch { guided.turns.collect(::turn) }
+            launch { guided.page.collect { changed() } }
+            launch { activity.viewModel.state.map { it.menuVisible }.distinctUntilChanged().collect { changed() } }
+            for (change in changes) {
+                showPage()
+                showPanel()
+                if (scrollState == ViewPager.SCROLL_STATE_IDLE) releaseOthers()
+            }
+        } finally {
+            stopObserving()
+            pager.removeOnPageChangeListener(onScroll)
+            pager.removeOnLayoutChangeListener(onLayout)
+            pager.setOnHierarchyChangeListener(null)
+            pager.children.filterIsInstance<PagerPageHolder>().forEach { it.onImageLoaded = null }
+            pager.tapListener = tapListener
+            focuses.values.forEach { it.release() }
+        }
+    }
+
+    private fun observe(holder: View, changed: () -> Unit) {
+        if (holder !is PagerPageHolder) return
+        holder.onImageLoaded = {
+            // A picture that is loaded again starts as a whole
+            holder.image?.let { image ->
+                focuses.remove(image)?.release()
+                if (shown?.image === image) shown = null
+            }
+            changed()
+        }
+    }
+
+    private val PagerPageHolder.image: SubsamplingScaleImageView?
+        get() = children.filterIsInstance<SubsamplingScaleImageView>().firstOrNull()
+
+    private fun showPage() {
+        val items = viewer.items
+        val position = pager.currentItem
+        val item = items.getOrNull(position)
+        if (item == null || !pager.isVisible) return
+        val next = items.getOrNull(position + forwardOffset)
+        guided.show(
+            visible = item.picture(),
+            next = next?.picture(),
+            rightToLeft = when (viewer) {
+                is VerticalPagerViewer ->
+                    viewer.readerPreferences.defaultReadingMode.get() == ReadingMode.RIGHT_TO_LEFT.flagValue
+                else -> viewer is R2LPagerViewer
+            },
+            backwards = lastItem != null && lastItem == next,
+        )
+        lastItem = item
+    }
+
+    private fun Any.picture(): PagePicture? = when (this) {
+        is InsertPage -> PagePicture(parent, second = true, viewer.pictureSettings)
+        is ReaderPage -> PagePicture(this, second = false, viewer.pictureSettings)
+        else -> null
+    }
+
+    private fun showPanel() {
+        val panel = guided.page.value?.panel ?: return
+        val item = viewer.items.getOrNull(pager.currentItem)
+        val image = pager.children.filterIsInstance<PagerPageHolder>().firstOrNull { it.item === item }?.image
+        if (image == null || !image.isReady || image.width == 0) return
+        val now = Shown(image, panel)
+        if (now == shown) return
+        // The menu closes when the picture zooms, but the slider in there goes from page to page
+        if (activity.viewModel.state.value.menuVisible && !guided.isPanelShown) return
+        val isResized = shown?.image === image && shown?.panel == panel
+        focuses.getOrPut(image) { PanelFocus(image, activity.guidedReadingPreferences) }
+            .focus(panel, animate = !isResized)
+        shown = now
+        guided.isPanelShown = true
+    }
+
+    private fun releaseOthers() {
+        val item = viewer.items.getOrNull(pager.currentItem)
+        val visible = pager.children.filterIsInstance<PagerPageHolder>().firstOrNull { it.item === item }?.image
+        focuses.keys.filter { it !== visible }.forEach { image ->
+            focuses.remove(image)?.release()
+            if (shown?.image === image) shown = null
+        }
+    }
+
+    private fun turn(forward: Boolean) {
+        val target = pager.currentItem + if (forward) forwardOffset else -forwardOffset
+        if (target in viewer.items.indices) pager.setCurrentItem(target, viewer.config.usePageTransitions)
+    }
+
+    private fun onTap(event: MotionEvent) {
+        when (viewer.config.navigator.getAction(PointF(event.x / pager.width, event.y / pager.height))) {
+            NavigationRegion.MENU -> activity.toggleMenu()
+            NavigationRegion.NEXT -> viewer.stepPanel(forward = true)
+            NavigationRegion.PREV -> viewer.stepPanel(forward = false)
+            NavigationRegion.RIGHT -> viewer.stepPanel(forward = viewer.rightIsNext)
+            NavigationRegion.LEFT -> viewer.stepPanel(forward = !viewer.rightIsNext)
+        }
+    }
+}

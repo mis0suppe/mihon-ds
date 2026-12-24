@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.dualscreen.guided.isGuided
 import okio.Buffer
 import okio.BufferedSource
 import tachiyomi.core.common.i18n.stringResource
@@ -44,7 +45,7 @@ open class PagerPageHolder(
     override val item
         get() = page
 
-    protected open val zoomsLandscapeImage: Boolean get() = viewer.config.landscapeZoom
+    protected open val zoomsLandscapeImage: Boolean get() = viewer.config.landscapeZoom && !viewer.isGuided
 
     protected open val cropsBorders: Boolean get() = viewer.config.imageCropBorders
 

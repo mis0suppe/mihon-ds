@@ -24,6 +24,25 @@ class ReaderViewerActionRoutingTest {
     }
 
     @Test
+    fun `left and right stay physical in guided reading`() {
+        fun isForward(
+            action: ReaderAction,
+            rightIsNext: Boolean,
+        ) = pagerReaderActionRoute(action)?.isForward(rightIsNext)
+
+        isForward(ReaderAction.NEXT, rightIsNext = true) shouldBe true
+        isForward(ReaderAction.NEXT, rightIsNext = false) shouldBe false
+        isForward(ReaderAction.PREVIOUS, rightIsNext = false) shouldBe true
+        for (rightIsNext in listOf(true, false)) {
+            isForward(ReaderAction.NEXT_PANEL, rightIsNext) shouldBe true
+            isForward(ReaderAction.PREVIOUS_PANEL, rightIsNext) shouldBe false
+            isForward(ReaderAction.NEXT_PAGE, rightIsNext) shouldBe true
+        }
+        ReaderAction.entries.filter { it.isWholePage } shouldBe
+            listOf(ReaderAction.NEXT_PAGE, ReaderAction.PREVIOUS_PAGE)
+    }
+
+    @Test
     fun `webtoon maps paging actions to scroll actions and ignores panel actions`() {
         webtoonReaderActionRoute(ReaderAction.NEXT) shouldBe WebtoonReaderActionRoute.SCROLL_DOWN
         webtoonReaderActionRoute(ReaderAction.PREVIOUS) shouldBe WebtoonReaderActionRoute.SCROLL_UP

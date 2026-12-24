@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -21,10 +22,12 @@ import kotlinx.coroutines.launch
 import mihon.dualscreen.companion.turned
 import mihon.dualscreen.display.SecondaryDisplayState
 import mihon.dualscreen.display.dualScreenGraph
+import mihon.dualscreen.guided.guideReading
 
 /** Hook for the reader: its own half on the second display, or nothing without an active one. */
 @Composable
 fun ReaderCompanion(activity: ReaderActivity, loadNextChapter: () -> Unit, loadPreviousChapter: () -> Unit) {
+    LaunchedEffect(activity) { activity.guideReading() }
     val displays = remember { activity.dualScreenGraph.secondaryDisplayManager }
     val state by displays.state.collectAsState(remember { displays.current })
     val active = state as? SecondaryDisplayState.Active ?: return

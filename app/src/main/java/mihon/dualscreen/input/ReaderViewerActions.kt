@@ -2,13 +2,16 @@ package mihon.dualscreen.input
 
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
-import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import mihon.dualscreen.guided.guidedReading
+import mihon.dualscreen.guided.isGuided
+import mihon.dualscreen.guided.rightIsNext
+import mihon.dualscreen.guided.stepPanel
 
 internal enum class PagerReaderActionRoute {
     MOVE_RIGHT,
@@ -30,6 +33,17 @@ internal fun pagerReaderActionRoute(action: ReaderAction): PagerReaderActionRout
         else -> null
     }
 }
+
+internal fun PagerReaderActionRoute.isForward(rightIsNext: Boolean): Boolean = when (this) {
+    PagerReaderActionRoute.MOVE_RIGHT -> rightIsNext
+    PagerReaderActionRoute.MOVE_LEFT -> !rightIsNext
+    PagerReaderActionRoute.MOVE_TO_NEXT -> true
+    PagerReaderActionRoute.MOVE_TO_PREVIOUS -> false
+}
+
+/** In guided reading all other actions of a pager go to the next or previous panel. */
+internal val ReaderAction.isWholePage: Boolean
+    get() = this == ReaderAction.NEXT_PAGE || this == ReaderAction.PREVIOUS_PAGE
 
 internal enum class WebtoonReaderActionRoute {
     SCROLL_DOWN,
@@ -77,13 +91,18 @@ internal class ReaderViewerActions(
     }
 
     private fun PagerViewer.perform(action: ReaderAction): Boolean {
-        val rightIsNext = this !is R2LPagerViewer
-        when (pagerReaderActionRoute(action)) {
+        val route = pagerReaderActionRoute(action) ?: return false
+        if (isGuided) {
+            val forward = route.isForward(rightIsNext)
+            // The pager itself would first move through a zoomed picture
+            if (action.isWholePage) activity.guidedReading.turn(forward) else stepPanel(forward)
+            return true
+        }
+        when (route) {
             PagerReaderActionRoute.MOVE_RIGHT -> if (rightIsNext) moveToNext() else moveToPrevious()
             PagerReaderActionRoute.MOVE_LEFT -> if (rightIsNext) moveToPrevious() else moveToNext()
             PagerReaderActionRoute.MOVE_TO_NEXT -> moveToNext()
             PagerReaderActionRoute.MOVE_TO_PREVIOUS -> moveToPrevious()
-            null -> return false
         }
         return true
     }

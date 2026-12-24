@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.merge
 import mihon.dualscreen.display.SecondaryDisplayState
 import mihon.dualscreen.display.dualScreenGraph
+import mihon.dualscreen.guided.guidedReadingPreferences
 import mihon.dualscreen.window.windowBounds
 import mihon.dualscreen.window.windowLayout
 import mihon.dualscreen.window.windowLayouts
@@ -25,9 +26,13 @@ internal val ReaderActivity.spreadWindow: SpreadWindow
         viewModelFactory { initializer { SpreadWindow() } },
     )[SpreadWindow::class.java]
 
-/** What lies between two pages in the window as it is now, or null for a single page. */
+/**
+ * What lies between two pages in the window as it is now, or null for a single page. Guided reading
+ * shows one page.
+ */
 internal val ReaderActivity.spreadGap: SpreadGap?
     get() {
+        if (guidedReadingPreferences.enabled.get()) return null
         val preferences = spreadPreferences
         val window = windowBounds
         return SpreadGapRules.gap(
@@ -53,6 +58,7 @@ internal fun ReaderActivity.spreadGapChanges(): Flow<Any> {
         preferences.inWideWindows.changes(),
         preferences.measureGap.changes(),
         preferences.manualGap.changes(),
+        guidedReadingPreferences.enabled.changes(),
         dualScreenGraph.secondaryDisplayManager.state,
     )
 }
