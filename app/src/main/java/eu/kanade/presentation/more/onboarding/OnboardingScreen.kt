@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import mihon.dualscreen.settings.rememberDualScreenStep
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.RocketLaunch
 import soup.compose.material.motion.animation.materialSharedAxisX
@@ -32,11 +33,13 @@ fun OnboardingScreen(
     val slideDistance = rememberSlideDistance()
 
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
+    val dualScreenStep = rememberDualScreenStep()
     val steps = remember {
-        listOf(
+        listOfNotNull(
             ThemeStep(),
             StorageStep(),
             PermissionStep(),
+            dualScreenStep,
             GuidesStep(onRestoreBackup = onRestoreBackup),
         )
     }

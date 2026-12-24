@@ -201,6 +201,8 @@
     <string name="onboarding_permission_analytics">Allow analytics</string>
     <string name="onboarding_permission_analytics_description">Send anonymized usage data to improve app features.</string>
     <string name="onboarding_permission_action_grant">Grant</string>
+    <string name="onboarding_dual_screen_info">Your device has a second display. %1$s can use it for manga details, panels that match the open tab, and reader controls or the next page.</string>
+    <string name="onboarding_dual_screen_later">You can change this later in Settings → Dual screen.</string>
     <string name="onboarding_guides_new_user">New to %s? We recommend checking out the getting started guide.</string>
     <string name="onboarding_guides_returning_user">Reinstalling %s?</string>
 
