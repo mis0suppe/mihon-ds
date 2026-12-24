@@ -11,6 +11,18 @@ internal data class PanelBox(
     val width get() = right - left
     val height get() = bottom - top
     val area get() = width * height
+
+    fun sharedArea(other: PanelBox): Float {
+        val width = minOf(right, other.right) - maxOf(left, other.left)
+        val height = minOf(bottom, other.bottom) - maxOf(top, other.top)
+        return if (width > 0 && height > 0) width * height else 0f
+    }
+
+    /** The shared part of the area that both cover together, from 0 to 1. */
+    fun overlap(other: PanelBox): Float {
+        val shared = sharedArea(other)
+        return if (shared > 0) shared / (area + other.area - shared) else 0f
+    }
 }
 
 /**
@@ -55,14 +67,10 @@ internal object PanelOrder {
     }
 
     private fun isDuplicate(a: PanelBox, b: PanelBox): Boolean {
-        val width = minOf(a.right, b.right) - maxOf(a.left, b.left)
-        val height = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
-        if (width <= 0 || height <= 0) return false
-        val shared = width * height
         val smaller = minOf(a.area, b.area)
         val larger = maxOf(a.area, b.area)
-        return shared / (smaller + larger - shared) >= DUPLICATE_OVERLAP ||
-            (shared / smaller >= DUPLICATE_COVERAGE && smaller / larger >= DUPLICATE_SIZE_RATIO)
+        return a.overlap(b) >= DUPLICATE_OVERLAP ||
+            (a.sharedArea(b) / smaller >= DUPLICATE_COVERAGE && smaller / larger >= DUPLICATE_SIZE_RATIO)
     }
 
     /** The left and the right page of two pages in one picture, or null when a panel lies across the middle. */
