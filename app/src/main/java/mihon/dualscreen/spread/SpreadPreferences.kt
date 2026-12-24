@@ -11,8 +11,8 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 
 /**
- * What the user chose, and nothing else: folding the device never changes these values. The keys are the ones of
- * Mihon DS 0.1.x.
+ * What the user chose, and nothing else: folding the device never changes these values. Except for [inWideWindows], the
+ * keys are the ones of Mihon DS 0.1.x.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -22,7 +22,8 @@ class SpreadPreferences(
 
     val onFold: Preference<Boolean> = preferenceStore.getBoolean("auto_enable_book_mode", true)
 
-    val inWideWindows: Preference<Boolean> = preferenceStore.getBoolean("side_by_side_mode", false)
+    /** Not `side_by_side_mode`: 0.1.x switched that on by itself when the device was unfolded. */
+    val inWideWindows: Preference<Boolean> = preferenceStore.getBoolean("two_pages_in_wide_windows", false)
 
     val offsetFirstPage: Preference<Boolean> = preferenceStore.getBoolean("side_by_side_page_offset", false)
 
