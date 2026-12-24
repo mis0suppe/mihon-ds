@@ -46,6 +46,8 @@ open class PagerPageHolder(
 
     protected open val zoomsLandscapeImage: Boolean get() = viewer.config.landscapeZoom
 
+    protected open val cropsBorders: Boolean get() = viewer.config.imageCropBorders
+
     /**
      * Loading progress bar to indicate the current progress.
      */
@@ -170,7 +172,7 @@ open class PagerPageHolder(
                     Config(
                         zoomDuration = viewer.config.doubleTapAnimDuration,
                         minimumScaleType = viewer.config.imageScaleType,
-                        cropBorders = viewer.config.imageCropBorders,
+                        cropBorders = cropsBorders,
                         zoomStartPosition = viewer.config.imageZoomType,
                         landscapeZoom = zoomsLandscapeImage,
                     ),

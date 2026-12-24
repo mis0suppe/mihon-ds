@@ -136,6 +136,9 @@ internal class SpreadPageHolder(
     /** A wide page is there to be seen as a whole. */
     override val zoomsLandscapeImage: Boolean get() = false
 
+    /** The halves would be cropped on their own and get different sizes. */
+    override val cropsBorders: Boolean get() = side == null && super.cropsBorders
+
     override fun process(page: ReaderPage, imageSource: BufferedSource): BufferedSource {
         if (side != null) return ImageUtil.splitInHalf(imageSource, side)
         if (!wide && ImageUtil.isWideImage(imageSource)) spreads.onWidePage(page)
