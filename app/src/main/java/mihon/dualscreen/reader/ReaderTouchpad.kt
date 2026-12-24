@@ -79,26 +79,35 @@ private class TouchpadGesture(private val target: View, private val sensitivity:
             currentSensitivity = sensitivity()
         }
         // The event only knows the offset of the pad. This also covers content that is turned.
-        val padOrigin = pad.findRootCoordinates().localPositionOf(pad, Offset.Zero)
+        val root = pad.findRootCoordinates()
+        val padOrigin = root.localPositionOf(pad, Offset.Zero)
+        // Tap zones are looked up by the position on the screen
+        val screen = IntArray(2).also(target::getLocationOnScreen)
         val properties = Array(event.pointerCount) { index ->
             MotionEvent.PointerProperties().also { event.getPointerProperties(index, it) }
         }
-        val coords = Array(event.pointerCount) { index ->
-            val position = pad.localPositionOf(
-                pad.findRootCoordinates(),
-                padOrigin + Offset(event.getX(index), event.getY(index)),
-            )
-            val start = starts.getOrPut(event.getPointerId(index)) { position }
+
+        /** The fingers in one of the samples of the event, the newest is at `event.historySize`. */
+        fun coordsAt(sample: Int) = Array(event.pointerCount) { index ->
             MotionEvent.PointerCoords().also {
-                event.getPointerCoords(index, it)
-                it.x = ReaderPanelRules.touchpadPosition(
+                if (sample < event.historySize) {
+                    event.getHistoricalPointerCoords(index, sample, it)
+                } else {
+                    event.getPointerCoords(index, it)
+                }
+                // The coordinates in there do not know the offset of the event
+                val x = if (sample < event.historySize) event.getHistoricalX(index, sample) else event.getX(index)
+                val y = if (sample < event.historySize) event.getHistoricalY(index, sample) else event.getY(index)
+                val position = pad.localPositionOf(root, padOrigin + Offset(x, y))
+                val start = starts.getOrPut(event.getPointerId(index)) { position }
+                it.x = screen[0] + ReaderPanelRules.touchpadPosition(
                     position.x,
                     start.x,
                     pad.size.width,
                     target.width,
                     currentSensitivity,
                 )
-                it.y = ReaderPanelRules.touchpadPosition(
+                it.y = screen[1] + ReaderPanelRules.touchpadPosition(
                     position.y,
                     start.y,
                     pad.size.height,
@@ -107,23 +116,16 @@ private class TouchpadGesture(private val target: View, private val sensitivity:
                 )
             }
         }
-        if (event.actionMasked == MotionEvent.ACTION_POINTER_UP) {
-            starts.remove(event.getPointerId(event.actionIndex))
-        }
 
-        // Tap zones are looked up by the position on the screen
-        val screen = IntArray(2).also(target::getLocationOnScreen)
-        coords.forEach {
-            it.x += screen[0]
-            it.y += screen[1]
-        }
+        // The newest sample of a move is often a guess, and Android leaves guesses out when it measures the speed of a
+        // finger. Without the history a short swipe would not turn the page.
         val copy = MotionEvent.obtain(
             event.downTime,
-            event.eventTime,
+            if (event.historySize > 0) event.getHistoricalEventTime(0) else event.eventTime,
             event.action,
             event.pointerCount,
             properties,
-            coords,
+            coordsAt(0),
             event.metaState,
             event.buttonState,
             event.xPrecision,
@@ -133,7 +135,14 @@ private class TouchpadGesture(private val target: View, private val sensitivity:
             InputDevice.SOURCE_TOUCHSCREEN,
             event.flags,
         )
+        for (sample in 1..event.historySize) {
+            val time = if (sample < event.historySize) event.getHistoricalEventTime(sample) else event.eventTime
+            copy.addBatch(time, coordsAt(sample), event.metaState)
+        }
         copy.offsetLocation(-screen[0].toFloat(), -screen[1].toFloat())
+        if (event.actionMasked == MotionEvent.ACTION_POINTER_UP) {
+            starts.remove(event.getPointerId(event.actionIndex))
+        }
         target.dispatchTouchEvent(copy)
         copy.recycle()
         return true
