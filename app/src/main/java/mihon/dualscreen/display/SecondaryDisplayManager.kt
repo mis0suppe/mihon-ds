@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import mihon.dualscreen.DualScreenPreferences
@@ -57,6 +58,16 @@ class SecondaryDisplayManager(
         preferences.arrangement.changes(),
         preferences.flipped.changes(),
     ) { _, _, _, _, _ -> current }
+        .distinctUntilChanged()
+
+    /** Every display the user can choose from, whether dual screen mode is on or not. */
+    val connectedNow: List<ConnectedDisplay>
+        get() = displayManager.displays
+            .filter { it.displayId != Display.DEFAULT_DISPLAY }
+            .map { ConnectedDisplay(it.displayId, it.name) }
+
+    val connected: Flow<List<ConnectedDisplay>> = displayChanges()
+        .map { connectedNow }
         .distinctUntilChanged()
 
     /** Null when the display has disappeared since the state was read. */

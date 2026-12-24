@@ -33,6 +33,9 @@ import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
 import mihon.dualscreen.input.settings.SettingsReaderControlsScreen
+import mihon.dualscreen.settings.SettingsDualScreenScreen
+import mihon.icons.custommaterialsymbols.CustomMaterialSymbols
+import mihon.icons.custommaterialsymbols.rounded.DualScreen
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ChromeReaderMode
 import mihon.icons.materialsymbols.rounded.Code
@@ -196,6 +199,12 @@ object SettingsMainScreen : Screen() {
             subtitleRes = MR.strings.reader_controls_summary,
             icon = MaterialSymbols.Rounded.MobileGear,
             screen = SettingsReaderControlsScreen,
+        ),
+        Item(
+            titleRes = MR.strings.label_dual_screen,
+            subtitleRes = MR.strings.pref_dual_screen_summary,
+            icon = CustomMaterialSymbols.Rounded.DualScreen,
+            screen = SettingsDualScreenScreen,
         ),
         Item(
             titleRes = MR.strings.pref_category_downloads,
