@@ -1,8 +1,8 @@
 {
   "uniqueId": "leoxs22:manga-panel-detector-yolo26n",
-  "artifactVersion": "sha256-b1a7d8d4492e04a777ae0d3efd9dc1fbd6e8f361971eadb813279ce3dfd1b464",
+  "artifactVersion": "b1a7d8d4",
   "name": "Manga Panel and Text Detector (YOLO26-nano)",
-  "description": "Model that finds the panels for guided reading. Trained by Leandro Narosky on the Manga109-s dataset (https://huggingface.co/datasets/hal-utokyo/Manga109-s), based on Ultralytics YOLO26.",
+  "description": "Model that finds the panels for guided reading. Trained by Leandro Narosky on the Manga109-s dataset (https://huggingface.co/datasets/hal-utokyo/Manga109-s), based on Ultralytics YOLO26. SHA-256 of the file: b1a7d8d4492e04a777ae0d3efd9dc1fbd6e8f361971eadb813279ce3dfd1b464",
   "website": "https://huggingface.co/leoxs22/manga-panel-detector-yolo26n",
   "developers": [
     {
