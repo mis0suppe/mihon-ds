@@ -43,6 +43,13 @@ class ReaderNavigationOverlayView(context: Context, attributeSet: AttributeSet) 
         viewPropertyAnimator?.start()
     }
 
+    /**
+     * Makes the next navigation count as the first one, which is only shown when the user wants it.
+     */
+    fun reset() {
+        navigation = null
+    }
+
     private val regionPaint = Paint()
 
     private val textPaint = Paint().apply {

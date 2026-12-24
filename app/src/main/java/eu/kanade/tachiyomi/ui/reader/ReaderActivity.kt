@@ -226,7 +226,9 @@ class ReaderActivity : BaseActivity() {
 
         spreadViewerChanges()
             .onEach {
-                updateViewer()
+                // The reading mode and the tap zones stay the same
+                binding.navigationOverlay.reset()
+                updateViewer(announce = false)
                 viewModel.state.value.viewerChapters?.let(::setChapters)
             }
             .launchIn(lifecycleScope)
@@ -551,7 +553,7 @@ class ReaderActivity : BaseActivity() {
     /**
      * Called from the presenter when a manga is ready. Used to instantiate the appropriate viewer.
      */
-    private fun updateViewer() {
+    private fun updateViewer(announce: Boolean = true) {
         val prevViewer = viewModel.state.value.viewer
         val newViewer = ReadingMode.toViewer(viewModel.getMangaReadingMode(), this)
 
@@ -573,7 +575,7 @@ class ReaderActivity : BaseActivity() {
         updateViewerInset(readerPreferences.fullscreen.get(), readerPreferences.drawUnderCutout.get())
         binding.viewerContainer.addView(newViewer.getView())
 
-        if (readerPreferences.showReadingMode.get()) {
+        if (announce && readerPreferences.showReadingMode.get()) {
             showReadingModeToast(viewModel.getMangaReadingMode())
         }
 
