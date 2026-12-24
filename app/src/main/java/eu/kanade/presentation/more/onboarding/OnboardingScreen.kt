@@ -34,7 +34,7 @@ fun OnboardingScreen(
 
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
     val dualScreenStep = rememberDualScreenStep()
-    val steps = remember {
+    val steps = remember(dualScreenStep) {
         listOfNotNull(
             ThemeStep(),
             StorageStep(),

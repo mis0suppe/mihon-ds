@@ -202,6 +202,7 @@
     <string name="onboarding_permission_analytics_description">Send anonymized usage data to improve app features.</string>
     <string name="onboarding_permission_action_grant">Grant</string>
     <string name="onboarding_dual_screen_info">Your device has a second display. %1$s can use it for manga details, panels that match the open tab, and reader controls or the next page.</string>
+    <string name="onboarding_two_halves_info">Your device can be unfolded. %1$s can then show manga details and panels that match the open tab in a second half next to the app.</string>
     <string name="onboarding_dual_screen_later">You can change this later in Settings → Dual screen.</string>
     <string name="onboarding_guides_new_user">New to %s? We recommend checking out the getting started guide.</string>
     <string name="onboarding_guides_returning_user">Reinstalling %s?</string>
@@ -221,7 +222,7 @@
     <string name="pref_library_summary">Categories, global update, chapter swipe</string>
     <string name="pref_reader_summary">Reading mode, display, navigation</string>
     <string name="reader_controls_summary">Button and controller mappings</string>
-    <string name="pref_dual_screen_summary">Second display, position, touchpad</string>
+    <string name="pref_dual_screen_summary">Second display, two halves, touchpad</string>
     <string name="pref_downloads_summary">Automatic download, download ahead</string>
     <string name="pref_tracking_summary">One-way progress sync, enhanced sync</string>
     <string name="pref_browse_summary">Sources, extensions, global search</string>
@@ -619,6 +620,11 @@
     <string name="second_display_disconnected">Display %1$d (not connected)</string>
     <string name="pref_touchpad_scroll_speed">Touchpad scroll speed</string>
     <string name="pref_touchpad_scroll_speed_summary">For long strips. At 100% the strip follows your finger.</string>
+    <string name="pref_category_two_halves">App in two halves</string>
+    <string name="pref_two_halves_on_fold">Two halves on a fold or hinge</string>
+    <string name="pref_two_halves_on_fold_summary">Details and panels next to the app when the device is unfolded like a book. Not while a second display is in use.</string>
+    <string name="pref_two_halves_wide">Two halves in wide windows</string>
+    <string name="pref_two_halves_wide_summary">For example on a tablet in landscape, instead of the tablet layout</string>
     <string name="pref_category_side_by_side">Two pages side by side</string>
     <string name="pref_side_by_side_on_fold">On a fold or hinge</string>
     <string name="pref_side_by_side_on_fold_summary">When the device is unfolded like a book. Not while a second display is in use.</string>

@@ -49,6 +49,7 @@ object SettingsDualScreenScreen : SearchableSettings {
         return listOf(
             secondDisplayGroup(preferences, displays),
             readerGroup(inputPreferences),
+            halvesGroup(preferences),
             spreadSettingsGroup(spreadPreferences),
         )
     }
@@ -102,6 +103,23 @@ object SettingsDualScreenScreen : SearchableSettings {
             ),
         )
     }
+
+    @Composable
+    private fun halvesGroup(preferences: DualScreenPreferences) = Preference.PreferenceGroup(
+        title = stringResource(MR.strings.pref_category_two_halves),
+        preferenceItems = listOf(
+            Preference.PreferenceItem.SwitchPreference(
+                preference = preferences.halvesOnFold,
+                title = stringResource(MR.strings.pref_two_halves_on_fold),
+                subtitle = stringResource(MR.strings.pref_two_halves_on_fold_summary),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = preferences.halvesInWideWindows,
+                title = stringResource(MR.strings.pref_two_halves_wide),
+                subtitle = stringResource(MR.strings.pref_two_halves_wide_summary),
+            ),
+        ),
+    )
 
     @Composable
     private fun readerGroup(preferences: ReaderInputPreferences): Preference.PreferenceGroup {
