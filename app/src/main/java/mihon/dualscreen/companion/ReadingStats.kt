@@ -36,7 +36,6 @@ import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
-import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -52,7 +51,7 @@ data class ReadingStats(
     val duration: Duration,
 )
 
-/** Follows the history, unlike the view model of the statistics screen. */
+/** Follows the history and the day, unlike the view model of the statistics screen. */
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
@@ -65,9 +64,9 @@ class ReadingStatsViewModel(
     val state: StateFlow<ReadingStats?> = combine(
         getHistory.subscribe(""),
         getLibraryManga.subscribe(),
-    ) { history, library ->
+        days(),
+    ) { history, library, day ->
         val zone = ZoneId.systemDefault()
-        val day = LocalDate.now(zone)
         // The list has only the newest chapter of each title, which is enough to find the titles read today
         val readToday = history.filter { countReadOn(day, zone, listOf(it.readAt)) > 0 }.map { it.mangaId }.distinct()
         ReadingStats(
