@@ -18,6 +18,8 @@ import mihon.dualscreen.display.SecondaryDisplayState
 import mihon.dualscreen.display.dualScreenGraph
 import mihon.dualscreen.input.ReaderInputPreferences
 import mihon.dualscreen.input.readerInputPreferences
+import mihon.dualscreen.spread.spreadPreferences
+import mihon.dualscreen.spread.spreadSettingsGroup
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -42,7 +44,13 @@ object SettingsDualScreenScreen : SearchableSettings {
         val displays = remember { context.dualScreenGraph.secondaryDisplayManager }
         val inputPreferences = remember { context.readerInputPreferences }
 
-        return listOf(secondDisplayGroup(preferences, displays), readerGroup(inputPreferences))
+        val spreadPreferences = remember { context.spreadPreferences }
+
+        return listOf(
+            secondDisplayGroup(preferences, displays),
+            readerGroup(inputPreferences),
+            spreadSettingsGroup(spreadPreferences),
+        )
     }
 
     @Composable
