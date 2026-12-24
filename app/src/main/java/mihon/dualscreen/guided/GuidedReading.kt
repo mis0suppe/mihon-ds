@@ -35,12 +35,17 @@ import okio.Buffer
 /** What the pager shows of a page. Two pages are only the same if they come from the same loaded chapter. */
 internal data class PagePicture(val page: ReaderPage, val second: Boolean, val settings: PictureSettings)
 
-/** The visible page. Its [panels] are in reading order. */
+/**
+ * The visible page. Its [panels] are in reading order.
+ *
+ * @param focusCount Tells apart two requests for the same panel. The user may have moved the picture in between.
+ */
 internal data class GuidedPage(
     val picture: PagePicture,
     val rightToLeft: Boolean,
     val steps: GuidedSteps,
     val panels: List<PanelBox> = emptyList(),
+    val focusCount: Int = 0,
 ) {
     val panel: PanelBox? get() = steps.panel?.let(panels::getOrNull)
 }
@@ -132,7 +137,7 @@ internal class GuidedReading(
     }
 
     fun focus(panel: Int) {
-        current.update { it?.copy(steps = it.steps.focus(panel)) }
+        current.update { it?.copy(steps = it.steps.focus(panel), focusCount = it.focusCount + 1) }
     }
 
     fun turn(forward: Boolean) {

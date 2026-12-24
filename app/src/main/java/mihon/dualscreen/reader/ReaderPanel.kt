@@ -62,6 +62,7 @@ import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.SkipNext
 import mihon.icons.materialsymbols.rounded.SkipPrevious
+import mihon.icons.materialsymbols.roundedfilled.ViewModule
 import mihon.icons.materialsymbols.roundedfilled.VisibilityOff
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
@@ -75,11 +76,12 @@ private const val PAGES = 1
 @Composable
 internal fun ReaderPanel(
     viewModel: ReaderViewModel,
+    companion: CompanionContent?,
     onClose: () -> Unit,
     onNextChapter: () -> Unit,
     onPreviousChapter: () -> Unit,
     onChapter: (ReaderChapter) -> Unit,
-    onCompanionPage: () -> Unit,
+    onCompanion: () -> Unit,
     onDim: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
@@ -128,12 +130,13 @@ internal fun ReaderPanel(
         }
         BottomRow(
             state = state,
+            companion = companion,
             nextOnTheLeft = ReaderPanelRules.leadsToNext(left = true, rightToLeft),
             pickingMode = pickingMode,
             onPickMode = { pickingMode = it },
             onNextChapter = onNextChapter,
             onPreviousChapter = onPreviousChapter,
-            onCompanionPage = onCompanionPage,
+            onCompanion = onCompanion,
             onSettings = viewModel::openSettingsDialog,
             onDim = onDim,
         )
@@ -282,12 +285,13 @@ private fun Chapters(viewModel: ReaderViewModel, state: ReaderViewModel.State, o
 @Composable
 private fun BottomRow(
     state: ReaderViewModel.State,
+    companion: CompanionContent?,
     nextOnTheLeft: Boolean,
     pickingMode: Boolean,
     onPickMode: (Boolean) -> Unit,
     onNextChapter: () -> Unit,
     onPreviousChapter: () -> Unit,
-    onCompanionPage: () -> Unit,
+    onCompanion: () -> Unit,
     onSettings: () -> Unit,
     onDim: () -> Unit,
 ) {
@@ -315,13 +319,15 @@ private fun BottomRow(
             IconToggleButton(checked = pickingMode, onCheckedChange = onPickMode) {
                 Icon(ReadingMode.RIGHT_TO_LEFT.icon, stringResource(MR.strings.pref_category_reading_mode))
             }
-            IconButton(onClick = onCompanionPage, enabled = state.viewer != null) {
-                val label = if (state.viewer is WebtoonViewer) {
-                    MR.strings.reader_panel_companion_strip
-                } else {
-                    MR.strings.reader_panel_companion_page
-                }
-                Icon(MaterialSymbols.Rounded.Book, stringResource(label))
+            IconButton(onClick = onCompanion, enabled = companion != null) {
+                Icon(
+                    imageVector = if (companion == CompanionContent.MAP) {
+                        MaterialSymbols.RoundedFilled.ViewModule
+                    } else {
+                        MaterialSymbols.Rounded.Book
+                    },
+                    contentDescription = stringResource((companion ?: CompanionContent.PAGE).label),
+                )
             }
             IconButton(onClick = onDim) {
                 Icon(MaterialSymbols.RoundedFilled.VisibilityOff, stringResource(MR.strings.reader_panel_dim))

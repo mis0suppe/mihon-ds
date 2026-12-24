@@ -60,6 +60,13 @@ internal fun PagerViewer.stepPanel(forward: Boolean) {
     guided.step(forward)
 }
 
+/** For a tap on the map. */
+internal fun PagerViewer.focusPanel(panel: Int) {
+    // An open menu keeps a new page whole
+    if (activity.viewModel.state.value.menuVisible) activity.hideMenu()
+    activity.guidedReading.focus(panel)
+}
+
 /** Whether a step to the right goes on in the reading order. */
 internal val PagerViewer.rightIsNext: Boolean
     get() = this !is R2LPagerViewer
@@ -83,6 +90,7 @@ private class GuidedPager(private val viewer: PagerViewer) {
     private data class Shown(
         val image: SubsamplingScaleImageView,
         val panel: PanelBox,
+        val focusCount: Int,
         val width: Int = image.width,
         val height: Int = image.height,
     )
@@ -173,14 +181,15 @@ private class GuidedPager(private val viewer: PagerViewer) {
     }
 
     private fun showPanel() {
-        val panel = guided.page.value?.panel ?: return
+        val page = guided.page.value ?: return
+        val panel = page.panel ?: return
         val image = visibleImage()
         if (image == null || !image.isReady || image.width == 0) return
-        val now = Shown(image, panel)
+        val now = Shown(image, panel, page.focusCount)
         if (now == shown) return
         // The menu closes when the picture zooms, but the slider in there goes from page to page
         if (activity.viewModel.state.value.menuVisible && !guided.isPanelShown) return
-        val isResized = shown?.image === image && shown?.panel == panel
+        val isResized = now.copy(width = 0, height = 0) == shown?.copy(width = 0, height = 0)
         focuses.getOrPut(image) { PanelFocus(image, activity.guidedReadingPreferences) }
             .focus(panel, animate = !isResized)
         shown = now

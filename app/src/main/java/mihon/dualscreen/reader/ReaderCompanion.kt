@@ -22,7 +22,10 @@ import kotlinx.coroutines.launch
 import mihon.dualscreen.companion.turned
 import mihon.dualscreen.display.SecondaryDisplayState
 import mihon.dualscreen.display.dualScreenGraph
+import mihon.dualscreen.guided.PanelMap
 import mihon.dualscreen.guided.guideReading
+import mihon.dualscreen.guided.guidedReadingPreferences
+import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
 
 /** Hook for the reader: its own half on the second display, or nothing without an active one. */
 @Composable
@@ -35,22 +38,29 @@ fun ReaderCompanion(activity: ReaderActivity, loadNextChapter: () -> Unit, loadP
     val companion = remember(activity) { activity.companionState }
     val readerState by activity.viewModel.state.collectAsState()
     val viewer = readerState.viewer
+    val isGuiding by remember { activity.guidedReadingPreferences.enabled }.collectPreferenceAsState()
+    val content = remember(viewer, isGuiding) { viewer.companionContent }
 
     ReaderPresentation(activity, display) {
         Surface(Modifier.fillMaxSize()) {
             // The system bars do not turn with the content
             val rotation = active.contentRotation
             Box(if (rotation == 0) Modifier else Modifier.safeDrawingPadding().turned(rotation)) {
-                val continues = companion.continues(viewer)
-                val onControls = { companion.setContinues(viewer, false) }
+                val isShown = companion.shows(content)
+                val onControls = { companion.show(content, false) }
                 when {
-                    continues && viewer is PagerViewer -> CompanionPage(
+                    isShown && content == CompanionContent.MAP && viewer is PagerViewer -> PanelMap(
+                        viewer = viewer,
+                        brightness = readerState.brightnessOverlayValue,
+                        onControls = onControls,
+                    )
+                    isShown && viewer is PagerViewer -> CompanionPage(
                         viewer = viewer,
                         arrangement = active.arrangement,
                         brightness = readerState.brightnessOverlayValue,
                         onControls = onControls,
                     )
-                    continues && viewer is WebtoonViewer -> CompanionStrip(
+                    isShown && viewer is WebtoonViewer -> CompanionStrip(
                         viewer = viewer,
                         arrangement = active.arrangement,
                         brightness = readerState.brightnessOverlayValue,
@@ -59,11 +69,12 @@ fun ReaderCompanion(activity: ReaderActivity, loadNextChapter: () -> Unit, loadP
                     )
                     else -> ReaderPanel(
                         viewModel = activity.viewModel,
+                        companion = content,
                         onClose = activity.onBackPressedDispatcher::onBackPressed,
                         onNextChapter = loadNextChapter,
                         onPreviousChapter = loadPreviousChapter,
                         onChapter = { activity.lifecycleScope.launch { activity.viewModel.jumpTo(it) } },
-                        onCompanionPage = { companion.setContinues(viewer, true) },
+                        onCompanion = { companion.show(content, true) },
                         onDim = { companion.dimmed = true },
                     )
                 }
