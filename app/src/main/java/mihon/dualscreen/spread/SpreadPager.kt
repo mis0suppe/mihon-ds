@@ -19,10 +19,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import mihon.dualscreen.reader.loadInOrder
 
 /** Pages that are visible together. Two spreads with the same pages in the same places are equal. */
 internal data class PageSpread(
@@ -112,6 +115,14 @@ internal class SpreadPager(
 
         preferences.centerSinglePage.changes().drop(1).onEach { refresh() }.launchIn(scope)
         preferences.offsetFirstPage.changes().drop(1).onEach { rebuild(keepPairs = false) }.launchIn(scope)
+
+        // The next pair is built together with the visible one and asks for its pages as well. For an online chapter the
+        // request for its second page cancels the downloads of the visible pages, and they may stay in the queue
+        scope.launch {
+            visible.collectLatest { spread ->
+                loadInOrder(listOfNotNull(spread?.first, spread?.second)) { it.chapter.pageLoader?.loadPage(it) }
+            }
+        }
     }
 
     fun destroy() {
