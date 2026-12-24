@@ -626,6 +626,7 @@
     <string name="pref_two_halves_wide">Two halves in wide windows</string>
     <string name="pref_two_halves_wide_summary">For example on a tablet in landscape, instead of the tablet layout</string>
     <string name="pref_category_side_by_side">Two pages side by side</string>
+    <string name="pref_category_panel_and_map">Panel and map side by side</string>
     <string name="pref_side_by_side_on_fold">On a fold or hinge</string>
     <string name="pref_side_by_side_on_fold_summary">When the device is unfolded like a book. Guided reading shows the panel and its map there instead. Not while a second display is in use.</string>
     <string name="pref_side_by_side_wide">In wide windows</string>
@@ -640,6 +641,7 @@
     <string name="pref_side_by_side_manual_gap_summary">Used when the hinge is not measured</string>
     <string name="pref_guided_reading">Guided reading</string>
     <string name="pref_guided_reading_summary">Goes from panel to panel in the paged modes. A second display or a second half of the window shows a map of the page.</string>
+    <string name="pref_guided_reading_only_summary">Used while guided reading is on</string>
     <string name="pref_guided_reading_duration">Time to move to the next panel</string>
     <string name="pref_guided_reading_instant">Instant</string>
     <string name="pref_guided_reading_darken">Darken around the panel</string>

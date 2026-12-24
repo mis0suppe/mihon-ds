@@ -61,10 +61,10 @@ fun SpreadSettingsItems(viewer: Viewer?) {
     if (viewer is VerticalPagerViewer) return
     val context = LocalContext.current
     val preferences = remember { context.spreadPreferences }
-    HeadingItem(MR.strings.pref_category_side_by_side)
+    // With guided reading the same two switches divide the window for the panel and its map
+    val isGuided by remember { context.guidedReadingPreferences.enabled }.collectAsState()
+    HeadingItem(if (isGuided) MR.strings.pref_category_panel_and_map else MR.strings.pref_category_side_by_side)
     CheckboxItem(stringResource(MR.strings.pref_side_by_side_on_fold), preferences.onFold)
     CheckboxItem(stringResource(MR.strings.pref_side_by_side_wide), preferences.inWideWindows)
-    // With guided reading the second half is the map
-    val isGuided by remember { context.guidedReadingPreferences.enabled }.collectAsState()
     if (!isGuided) CheckboxItem(stringResource(MR.strings.pref_side_by_side_offset), preferences.offsetFirstPage)
 }

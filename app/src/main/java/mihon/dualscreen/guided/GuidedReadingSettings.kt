@@ -28,11 +28,13 @@ internal fun guidedReadingSettingsGroup(preferences: GuidedReadingPreferences): 
                 preference = preferences.focusMillis,
                 valueRange = 0..GuidedReadingPreferences.FOCUS_MILLIS_MAX step 50,
                 title = stringResource(MR.strings.pref_guided_reading_duration),
+                subtitle = stringResource(MR.strings.pref_guided_reading_only_summary),
                 valueText = { if (it == 0) stringResource(MR.strings.pref_guided_reading_instant) else "$it ms" },
             ),
             Preference.PreferenceItem.SwitchPreference(
                 preference = preferences.darkens,
                 title = stringResource(MR.strings.pref_guided_reading_darken),
+                subtitle = stringResource(MR.strings.pref_guided_reading_only_summary),
             ),
             Preference.PreferenceItem.SliderPreference(
                 preference = preferences.backdropStrength,
