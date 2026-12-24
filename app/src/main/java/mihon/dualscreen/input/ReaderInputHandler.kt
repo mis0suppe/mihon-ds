@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.onEach
 import mihon.app.di.appGraph
 import mihon.dualscreen.guided.guidedReadingPreferences
 import mihon.dualscreen.guided.isGuided
+import mihon.dualscreen.guided.stepPanel
 import mihon.dualscreen.reader.toggleCompanionPage
 import tachiyomi.core.common.preference.toggle
 
@@ -86,7 +87,12 @@ class ReaderInputHandler(
     }
 
     fun handleGenericMotionEvent(event: MotionEvent): Boolean {
-        if (state.viewer == null) return false
+        val viewer = state.viewer ?: return false
+        if (event.action == MotionEvent.ACTION_SCROLL && viewer is PagerViewer && viewer.isGuided) {
+            // The pager itself would first move through a zoomed picture
+            viewer.stepPanel(forward = event.getAxisValue(MotionEvent.AXIS_VSCROLL) < 0)
+            return true
+        }
         return motionEventLatch.bindingFromMotionEvent(event)?.let(::dispatchPress) ?: false
     }
 
