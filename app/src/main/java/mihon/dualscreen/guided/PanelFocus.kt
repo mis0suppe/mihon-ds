@@ -81,6 +81,11 @@ internal class PanelFocus(
         }
     }
 
+    /** After a change in the settings. The picture stays where it is. */
+    fun updateBackdrop() {
+        panel?.let { backdrop.show(it, preferences.backdropAlpha, millis = 0) }
+    }
+
     /** Leaves the view as upstream made it. */
     fun release() {
         panel = null
@@ -182,10 +187,7 @@ internal class PanelFocus(
 }
 
 private val GuidedReadingPreferences.backdropAlpha: Int
-    get() = when {
-        !highlight.get() || backdrop.get() == PanelBackdrop.OFF -> 0
-        else -> 255 * backdropStrength.get().coerceIn(0, 100) / 100
-    }
+    get() = PanelBackdrop.alpha(darkens.get(), backdropStrength.get())
 
 /** Darkens everything around a panel. It asks the view where the panel is, so both move together. */
 private class Backdrop(private val image: SubsamplingScaleImageView) : Drawable() {

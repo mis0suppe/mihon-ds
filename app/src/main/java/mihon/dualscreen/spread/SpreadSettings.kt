@@ -1,15 +1,18 @@
 package mihon.dualscreen.spread
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.VerticalPagerViewer
+import mihon.dualscreen.guided.guidedReadingPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.HeadingItem
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 /** Two pages side by side, on the page of the dual screen settings. */
 @Composable
@@ -61,5 +64,7 @@ fun SpreadSettingsItems(viewer: Viewer?) {
     HeadingItem(MR.strings.pref_category_side_by_side)
     CheckboxItem(stringResource(MR.strings.pref_side_by_side_on_fold), preferences.onFold)
     CheckboxItem(stringResource(MR.strings.pref_side_by_side_wide), preferences.inWideWindows)
-    CheckboxItem(stringResource(MR.strings.pref_side_by_side_offset), preferences.offsetFirstPage)
+    // With guided reading the second half is the map
+    val isGuided by remember { context.guidedReadingPreferences.enabled }.collectAsState()
+    if (!isGuided) CheckboxItem(stringResource(MR.strings.pref_side_by_side_offset), preferences.offsetFirstPage)
 }

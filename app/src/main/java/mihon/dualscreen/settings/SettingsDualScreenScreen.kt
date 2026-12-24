@@ -16,6 +16,8 @@ import mihon.dualscreen.display.DisplayChoices
 import mihon.dualscreen.display.SecondaryDisplayManager
 import mihon.dualscreen.display.SecondaryDisplayState
 import mihon.dualscreen.display.dualScreenGraph
+import mihon.dualscreen.guided.guidedReadingPreferences
+import mihon.dualscreen.guided.guidedReadingSettingsGroup
 import mihon.dualscreen.input.ReaderInputPreferences
 import mihon.dualscreen.input.readerInputPreferences
 import mihon.dualscreen.spread.spreadPreferences
@@ -45,12 +47,14 @@ object SettingsDualScreenScreen : SearchableSettings {
         val inputPreferences = remember { context.readerInputPreferences }
 
         val spreadPreferences = remember { context.spreadPreferences }
+        val guidedReadingPreferences = remember { context.guidedReadingPreferences }
 
         return listOf(
             secondDisplayGroup(preferences, displays),
             readerGroup(inputPreferences),
             halvesGroup(preferences),
             spreadSettingsGroup(spreadPreferences),
+            guidedReadingSettingsGroup(guidedReadingPreferences),
         )
     }
 

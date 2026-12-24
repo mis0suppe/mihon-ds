@@ -156,6 +156,11 @@ private class GuidedPager(private val viewer: PagerViewer) {
         try {
             launch { guided.turns.collect(::turn) }
             launch { guided.page.collect { changed() } }
+            launch {
+                val preferences = activity.guidedReadingPreferences
+                merge(preferences.darkens.changes(), preferences.backdropStrength.changes())
+                    .collect { focuses.values.forEach(PanelFocus::updateBackdrop) }
+            }
             launch { activity.viewModel.state.map { it.menuVisible }.distinctUntilChanged().collect { changed() } }
             for (change in changes) {
                 // The pager keeps them for the next chapter, too
