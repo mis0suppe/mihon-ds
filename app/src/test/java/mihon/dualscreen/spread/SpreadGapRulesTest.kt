@@ -1,6 +1,8 @@
 package mihon.dualscreen.spread
 
 import io.kotest.matchers.shouldBe
+import mihon.dualscreen.window.Halves
+import mihon.dualscreen.window.WindowFold
 import org.junit.jupiter.api.Test
 
 class SpreadGapRulesTest {

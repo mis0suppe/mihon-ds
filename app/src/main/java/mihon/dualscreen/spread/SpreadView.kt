@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerPageHolder
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerTransitionHolder
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
+import mihon.dualscreen.window.Halves
 import okio.BufferedSource
 import tachiyomi.core.common.util.system.ImageUtil
 
