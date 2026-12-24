@@ -7,6 +7,9 @@
 # Gradle wrapper
 *.jar binary
 
+# Panel detection model
+*.tflite binary
+
 # Images
 *.webp binary
 *.png binary

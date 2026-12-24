@@ -31,6 +31,13 @@ if (Config.includeTelemetry) {
 
 val keystorePropertiesFile = layout.settingsDirectory.file("keystore.properties").asFile
 
+aboutLibraries {
+    collect {
+        // The model for guided reading
+        configPath = file("../config/aboutlibraries")
+    }
+}
+
 android {
     namespace = "eu.kanade.tachiyomi"
 
@@ -292,6 +299,9 @@ dependencies {
         exclude(module = "image-decoder")
     }
     implementation(libs.image.decoder)
+
+    // Finds the panels for guided reading
+    implementation(libs.litert)
 
     // UI libraries
     implementation(libs.material)
