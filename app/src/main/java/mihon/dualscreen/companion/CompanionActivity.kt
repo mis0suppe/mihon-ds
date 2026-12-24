@@ -30,6 +30,9 @@ import eu.kanade.tachiyomi.util.view.setComposeContent
 import eu.kanade.tachiyomi.util.view.setSecureScreen
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -72,6 +75,7 @@ class CompanionActivity : BaseActivity() {
 
         application.registerActivityLifecycleCallbacks(mainDisplayCallbacks)
         mirrorSecureScreen()
+        stayOpenWhenLockIsTurnedOn()
 
         setComposeContent {
             LaunchedEffect(Unit) {
@@ -107,6 +111,22 @@ class CompanionActivity : BaseActivity() {
     private fun mirrorSecureScreen() {
         secureScreenChanges()
             .onEach(window::setSecureScreen)
+            .launchIn(lifecycleScope)
+    }
+
+    /**
+     * Without the lock nobody clears the request to unlock that every process starts with. Turning the lock on asks the
+     * user already, so nothing has to be covered until they leave the app.
+     */
+    private fun stayOpenWhenLockIsTurnedOn() {
+        securityPreferences.useAuthenticator.changes()
+            .distinctUntilChanged()
+            .drop(1)
+            .filter { it }
+            .onEach {
+                SecureActivityDelegate.unlock()
+                unlockRequired = false
+            }
             .launchIn(lifecycleScope)
     }
 
