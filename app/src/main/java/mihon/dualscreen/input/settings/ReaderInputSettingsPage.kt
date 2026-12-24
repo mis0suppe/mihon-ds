@@ -61,7 +61,7 @@ internal fun ColumnScope.ReaderInputSettingsPage(viewModel: ReaderInputSettingsV
     ReaderInputActionPicker(layer = null, onSelect = viewModel::startInputCapture)
 
     HeadingItem(MR.strings.reader_input_mode_overrides)
-    availableLayers.forEach { layer ->
+    ReaderInputLayer.entries.forEach { layer ->
         ReaderInputLayerSection(
             layer = layer,
             mappings = ReaderInputProfileResolver.effectiveMappingsForLayer(profile, defaultOptions, layer),
@@ -249,9 +249,6 @@ private fun ReaderInputActionPicker(
     }
 }
 
-// Guided reading does not exist in the reader yet.
-private val availableLayers = ReaderInputLayer.entries - ReaderInputLayer.GUIDED_READING
-
 private fun actionsForLayer(layer: ReaderInputLayer?): List<ReaderAction> {
     return when (layer) {
         null -> listOf(
@@ -263,6 +260,7 @@ private fun actionsForLayer(layer: ReaderInputLayer?): List<ReaderAction> {
             ReaderAction.PREVIOUS_CHAPTER,
             ReaderAction.TOGGLE_MENU,
             ReaderAction.TOGGLE_COMPANION_PAGE,
+            ReaderAction.TOGGLE_GUIDED_READING,
             ReaderAction.OPEN_READER_SETTINGS,
         )
         ReaderInputLayer.PAGED -> listOf(
@@ -272,6 +270,7 @@ private fun actionsForLayer(layer: ReaderInputLayer?): List<ReaderAction> {
             ReaderAction.PREVIOUS_PAGE,
             ReaderAction.TOGGLE_MENU,
             ReaderAction.TOGGLE_COMPANION_PAGE,
+            ReaderAction.TOGGLE_GUIDED_READING,
         )
         ReaderInputLayer.WEBTOON -> listOf(
             ReaderAction.SCROLL_DOWN,
@@ -285,10 +284,15 @@ private fun actionsForLayer(layer: ReaderInputLayer?): List<ReaderAction> {
             ReaderAction.OPEN_READER_SETTINGS,
         )
         ReaderInputLayer.GUIDED_READING -> listOf(
+            ReaderAction.NEXT,
+            ReaderAction.PREVIOUS,
             ReaderAction.NEXT_PANEL,
             ReaderAction.PREVIOUS_PANEL,
             ReaderAction.NEXT_PAGE,
             ReaderAction.PREVIOUS_PAGE,
+            ReaderAction.TOGGLE_MENU,
+            ReaderAction.TOGGLE_COMPANION_PAGE,
+            ReaderAction.TOGGLE_GUIDED_READING,
         )
     }
 }
