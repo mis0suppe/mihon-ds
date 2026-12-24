@@ -27,6 +27,7 @@ import mihon.dualscreen.guided.PanelMap
 import mihon.dualscreen.guided.guideReading
 import mihon.dualscreen.guided.guidedReading
 import mihon.dualscreen.guided.guidedReadingPreferences
+import mihon.dualscreen.guided.toggleGuidedReading
 import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
 
 /**
@@ -100,6 +101,7 @@ private fun ReaderHalf(
         else -> ReaderPanel(
             viewModel = activity.viewModel,
             companion = content,
+            isGuiding = isGuiding,
             // In the window of the reader back is for the reader itself
             handlesBack = arrangement != null,
             onClose = activity.onBackPressedDispatcher::onBackPressed,
@@ -107,6 +109,7 @@ private fun ReaderHalf(
             onPreviousChapter = loadPreviousChapter,
             onChapter = { activity.lifecycleScope.launch { activity.viewModel.jumpTo(it) } },
             onCompanion = { companion.show(content, true) },
+            onGuided = { activity.toggleGuidedReading() },
             onDim = { companion.dimmed = true },
         )
     }

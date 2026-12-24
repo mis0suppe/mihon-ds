@@ -16,11 +16,10 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import mihon.app.di.appGraph
-import mihon.dualscreen.guided.guidedReadingPreferences
 import mihon.dualscreen.guided.isGuided
 import mihon.dualscreen.guided.stepPanel
+import mihon.dualscreen.guided.toggleGuidedReading
 import mihon.dualscreen.reader.toggleCompanionPage
-import tachiyomi.core.common.preference.toggle
 
 /**
  * Resolves keys and gamepad axes to reader actions before the viewer's own key handling runs. Events that no mapping
@@ -103,11 +102,7 @@ class ReaderInputHandler(
             ReaderAction.TOGGLE_MENU -> activity.toggleMenu()
             ReaderAction.OPEN_READER_SETTINGS -> activity.viewModel.openSettingsDialog()
             ReaderAction.TOGGLE_COMPANION_PAGE -> activity.toggleCompanionPage()
-            ReaderAction.TOGGLE_GUIDED_READING -> {
-                // Only paged viewers have it
-                if (state.viewer !is PagerViewer) return false
-                activity.guidedReadingPreferences.enabled.toggle()
-            }
+            ReaderAction.TOGGLE_GUIDED_READING -> return activity.toggleGuidedReading()
             else -> return false
         }
         return true

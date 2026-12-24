@@ -32,6 +32,7 @@ import mihon.dualscreen.reader.pictureSettings
 import mihon.dualscreen.reader.zoomableImage
 import mihon.dualscreen.spread.SpreadViewer
 import mihon.dualscreen.spread.spreadGapChanges
+import tachiyomi.core.common.preference.toggle
 
 /**
  * Guides through the panels in whichever viewer the reader has, as long as guided reading is on, and divides the window
@@ -100,6 +101,13 @@ internal fun PagerViewer.focusPanel(panel: Int) {
     // An open menu keeps a new page whole
     if (activity.viewModel.state.value.menuVisible) activity.hideMenu()
     activity.guidedReading.focus(panel)
+}
+
+/** For the key and the switch in the reader panel. Returns false in the long strip, which is never read by panels. */
+internal fun ReaderActivity.toggleGuidedReading(): Boolean {
+    if (viewModel.state.value.viewer !is PagerViewer) return false
+    guidedReadingPreferences.enabled.toggle()
+    return true
 }
 
 /** Whether a step to the right goes on in the reading order. */

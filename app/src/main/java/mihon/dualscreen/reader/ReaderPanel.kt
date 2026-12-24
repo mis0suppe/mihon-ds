@@ -59,6 +59,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Book
 import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.SelectAll
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.SkipNext
 import mihon.icons.materialsymbols.rounded.SkipPrevious
@@ -77,12 +78,14 @@ private const val PAGES = 1
 internal fun ReaderPanel(
     viewModel: ReaderViewModel,
     companion: CompanionContent?,
+    isGuiding: Boolean,
     handlesBack: Boolean,
     onClose: () -> Unit,
     onNextChapter: () -> Unit,
     onPreviousChapter: () -> Unit,
     onChapter: (ReaderChapter) -> Unit,
     onCompanion: () -> Unit,
+    onGuided: () -> Unit,
     onDim: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
@@ -132,12 +135,14 @@ internal fun ReaderPanel(
         BottomRow(
             state = state,
             companion = companion,
+            isGuiding = isGuiding,
             nextOnTheLeft = ReaderPanelRules.leadsToNext(left = true, rightToLeft),
             pickingMode = pickingMode,
             onPickMode = { pickingMode = it },
             onNextChapter = onNextChapter,
             onPreviousChapter = onPreviousChapter,
             onCompanion = onCompanion,
+            onGuided = onGuided,
             onSettings = viewModel::openSettingsDialog,
             onDim = onDim,
         )
@@ -287,12 +292,14 @@ private fun Chapters(viewModel: ReaderViewModel, state: ReaderViewModel.State, o
 private fun BottomRow(
     state: ReaderViewModel.State,
     companion: CompanionContent?,
+    isGuiding: Boolean,
     nextOnTheLeft: Boolean,
     pickingMode: Boolean,
     onPickMode: (Boolean) -> Unit,
     onNextChapter: () -> Unit,
     onPreviousChapter: () -> Unit,
     onCompanion: () -> Unit,
+    onGuided: () -> Unit,
     onSettings: () -> Unit,
     onDim: () -> Unit,
 ) {
@@ -310,17 +317,24 @@ private fun BottomRow(
     val (left, right) = if (nextOnTheLeft) next to previous else previous to next
     // The sides are those of the pages, not of the language
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(MaterialTheme.padding.small),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            IconButton(onClick = left.third, enabled = left.second) {
+        Row(Modifier.fillMaxWidth().padding(MaterialTheme.padding.small)) {
+            // A narrow half has less room than seven buttons want, so they share what there is
+            val cell = Modifier.weight(1f)
+            IconButton(onClick = left.third, modifier = cell, enabled = left.second) {
                 Icon(MaterialSymbols.Rounded.SkipPrevious, stringResource(left.first))
             }
-            IconToggleButton(checked = pickingMode, onCheckedChange = onPickMode) {
+            IconToggleButton(checked = pickingMode, onCheckedChange = onPickMode, modifier = cell) {
                 Icon(ReadingMode.RIGHT_TO_LEFT.icon, stringResource(MR.strings.pref_category_reading_mode))
             }
-            IconButton(onClick = onCompanion, enabled = companion != null) {
+            IconToggleButton(
+                checked = isGuiding,
+                onCheckedChange = { onGuided() },
+                modifier = cell,
+                enabled = state.viewer is PagerViewer,
+            ) {
+                Icon(MaterialSymbols.Rounded.SelectAll, stringResource(MR.strings.pref_guided_reading))
+            }
+            IconButton(onClick = onCompanion, modifier = cell, enabled = companion != null) {
                 Icon(
                     imageVector = if (companion == CompanionContent.MAP) {
                         MaterialSymbols.RoundedFilled.ViewModule
@@ -330,13 +344,13 @@ private fun BottomRow(
                     contentDescription = stringResource((companion ?: CompanionContent.PAGE).label),
                 )
             }
-            IconButton(onClick = onDim) {
+            IconButton(onClick = onDim, modifier = cell) {
                 Icon(MaterialSymbols.RoundedFilled.VisibilityOff, stringResource(MR.strings.reader_panel_dim))
             }
-            IconButton(onClick = onSettings) {
+            IconButton(onClick = onSettings, modifier = cell) {
                 Icon(MaterialSymbols.Rounded.Settings, stringResource(MR.strings.action_settings))
             }
-            IconButton(onClick = right.third, enabled = right.second) {
+            IconButton(onClick = right.third, modifier = cell, enabled = right.second) {
                 Icon(MaterialSymbols.Rounded.SkipNext, stringResource(right.first))
             }
         }
