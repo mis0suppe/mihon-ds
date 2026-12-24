@@ -100,6 +100,9 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         pager.isFocusable = false
         pager.offscreenPageLimit = 1
         pager.id = R.id.reader_pager
+        // The view model keeps the page. The position also counts the halves of split pages, which are not there yet when
+        // the activity is created again.
+        pager.isSaveEnabled = false
         pager.adapter = adapter
         pager.addOnPageChangeListener(pagerListener)
         pager.tapListener = { event ->
