@@ -47,13 +47,13 @@ import kotlin.math.roundToInt
  * order, and a tap puts one in focus. A page without panels is only a picture.
  */
 @Composable
-internal fun PanelMap(viewer: PagerViewer, brightness: Int, onControls: () -> Unit) {
+internal fun PanelMap(viewer: PagerViewer, brightness: Int, inWindow: Boolean, onControls: () -> Unit) {
     val guided = viewer.activity.guidedReading
     val pager = rememberPagerItems(viewer)
     val page = guided.page.collectAsState().value
     val transition = pager.mainItem as? ChapterTransition
 
-    CompanionSurface(viewer.activity, brightness, onControls) {
+    CompanionSurface(viewer.activity, brightness, onControls, inWindow) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             when {
                 // The settings of the viewer have no state of their own, a new image reads them again

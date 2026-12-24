@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -56,26 +57,29 @@ import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsSta
 /**
  * What the companion page and the continuing strip have in common: the background and the colours of the reader, and
  * the way back to the controls. Grayscale and inverted colours belong to the images, see [rememberLayerPaint].
+ *
+ * @param inWindow Whether this is a half of the reader's own window. Its overlay and its back reach that half too.
  */
 @Composable
 internal fun CompanionSurface(
     activity: ReaderActivity,
     brightness: Int,
     onControls: () -> Unit,
+    inWindow: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val preferences = remember(activity) { activity.appGraph.readerPreferences }
     val readerTheme by preferences.readerTheme.collectPreferenceAsState()
     val background = Color(activity.baseContext.readerBackgroundColor(readerTheme))
 
-    BackHandler { if (!activity.viewModel.closeDialogOnBack()) onControls() }
+    BackHandler(enabled = !inWindow) { if (!activity.viewModel.closeDialogOnBack()) onControls() }
 
     Box(Modifier.fillMaxSize().background(background)) {
         CompositionLocalProvider(
             LocalContentColor provides if (background.luminance() > 0.5f) Color.Black else Color.White,
         ) {
             // Views read the theme when they are made
-            key(readerTheme) { content() }
+            key(readerTheme) { Box(if (inWindow) Modifier.viewerInsets(preferences) else Modifier) { content() } }
         }
         FilledTonalIconButton(
             onClick = onControls,
@@ -87,7 +91,19 @@ internal fun CompanionSurface(
         ) {
             Icon(MaterialSymbols.Rounded.Close, stringResource(MR.strings.reader_panel_controls))
         }
-        ColorOverlay(preferences, brightness)
+        if (!inWindow) ColorOverlay(preferences, brightness)
+    }
+}
+
+/** The same edges as `ReaderActivity` keeps free around the viewer. */
+@Composable
+private fun Modifier.viewerInsets(preferences: ReaderPreferences): Modifier {
+    val fullscreen by preferences.fullscreen.collectPreferenceAsState()
+    val drawUnderCutout by preferences.drawUnderCutout.collectPreferenceAsState()
+    return when {
+        !fullscreen -> systemBarsPadding()
+        !drawUnderCutout -> displayCutoutPadding()
+        else -> this
     }
 }
 

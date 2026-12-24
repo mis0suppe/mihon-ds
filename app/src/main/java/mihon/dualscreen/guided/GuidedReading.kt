@@ -69,6 +69,9 @@ internal class GuidedReading(
     /** True for the next page, false for the previous one. */
     val turns: SharedFlow<Boolean> = turnRequests.asSharedFlow()
 
+    /** How the panel and the map divide the window, or null when it shows only the panel. */
+    val halves = MutableStateFlow<GuidedHalves?>(null)
+
     /** Whether the reader has seen the panel. With an open menu a new page stays whole. */
     var isPanelShown = false
 

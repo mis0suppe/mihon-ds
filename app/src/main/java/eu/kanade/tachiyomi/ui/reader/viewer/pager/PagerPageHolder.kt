@@ -22,6 +22,7 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.dualscreen.guided.isGuided
+import mihon.dualscreen.guided.keepsPagesWhole
 import okio.Buffer
 import okio.BufferedSource
 import tachiyomi.core.common.i18n.stringResource
@@ -46,6 +47,8 @@ open class PagerPageHolder(
         get() = page
 
     protected open val zoomsLandscapeImage: Boolean get() = viewer.config.landscapeZoom && !viewer.isGuided
+
+    private val keepsPageWhole: Boolean = viewer.keepsPagesWhole
 
     protected open val cropsBorders: Boolean get() = viewer.config.imageCropBorders
 
@@ -192,6 +195,10 @@ open class PagerPageHolder(
     }
 
     protected open fun process(page: ReaderPage, imageSource: BufferedSource): BufferedSource {
+        if (keepsPageWhole) {
+            return imageSource
+        }
+
         if (viewer.config.dualPageRotateToFit) {
             return rotateDualPage(imageSource)
         }

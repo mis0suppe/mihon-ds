@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewerAdapter
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import mihon.dualscreen.display.DisplayArrangement
+import mihon.dualscreen.guided.keepsPagesWhole
 import okio.BufferedSource
 import tachiyomi.core.common.util.system.ImageUtil
 
@@ -79,6 +80,8 @@ internal data class PictureSettings(
 
 internal val PagerViewer.pictureSettings: PictureSettings
     get() {
+        val rotates = config.dualPageRotateToFit && !keepsPagesWhole
+        val splits = config.dualPageSplit && !config.dualPageRotateToFit && !keepsPagesWhole
         val leftFirst = CompanionPageRules.showsLeftHalf(
             second = false,
             leftToRight = this is L2RPagerViewer,
@@ -86,9 +89,9 @@ internal val PagerViewer.pictureSettings: PictureSettings
         )
         return PictureSettings(
             cropBorders = config.imageCropBorders,
-            rotation = (if (config.dualPageRotateToFitInvert) -90 else 90).takeIf { config.dualPageRotateToFit },
+            rotation = (if (config.dualPageRotateToFitInvert) -90 else 90).takeIf { rotates },
             firstHalf = (if (leftFirst) ImageUtil.Side.LEFT else ImageUtil.Side.RIGHT)
-                .takeIf { config.dualPageSplit && !config.dualPageRotateToFit },
+                .takeIf { splits },
         )
     }
 

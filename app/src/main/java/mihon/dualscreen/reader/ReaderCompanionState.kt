@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import mihon.dualscreen.display.SecondaryDisplayState
 import mihon.dualscreen.display.dualScreenGraph
+import mihon.dualscreen.guided.guidedReading
 import mihon.dualscreen.guided.isGuided
 import tachiyomi.i18n.MR
 
@@ -65,8 +66,9 @@ internal val ReaderActivity.companionState: ReaderCompanionState
         viewModelFactory { initializer { ReaderCompanionState() } },
     )[ReaderCompanionState::class.java]
 
-/** For the keys. Does nothing without a second display. */
+/** For the keys. Does nothing without a second display or a second half of the window. */
 internal fun ReaderActivity.toggleCompanionPage() {
-    if (dualScreenGraph.secondaryDisplayManager.current !is SecondaryDisplayState.Active) return
+    val hasDisplay = dualScreenGraph.secondaryDisplayManager.current is SecondaryDisplayState.Active
+    if (!hasDisplay && guidedReading.halves.value == null) return
     companionState.toggle(viewModel.state.value.viewer.companionContent)
 }

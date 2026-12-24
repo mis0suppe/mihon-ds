@@ -24,29 +24,64 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import mihon.dualscreen.reader.items
 import mihon.dualscreen.reader.observeItems
 import mihon.dualscreen.reader.pictureSettings
 import mihon.dualscreen.reader.zoomableImage
 import mihon.dualscreen.spread.SpreadViewer
+import mihon.dualscreen.spread.spreadGapChanges
 
-/** Guides through the panels in whichever viewer the reader has, as long as guided reading is on. */
-internal suspend fun ReaderActivity.guideReading() {
+/**
+ * Guides through the panels in whichever viewer the reader has, as long as guided reading is on, and divides the window
+ * between them and the map.
+ */
+internal suspend fun ReaderActivity.guideReading() = coroutineScope {
     val viewers = viewModel.state.map { it.viewer }.distinctUntilChanged()
-    var last: Viewer? = null
-    combine(viewers, guidedReadingPreferences.enabled.changes(), ::Pair).collectLatest { (viewer, _) ->
-        if (viewer != null && viewer === last && viewer is PagerViewer && viewer !is SpreadViewer) {
-            // Switched on or off. The pages are built for one of both, see `PagerPageHolder.zoomsLandscapeImage`.
-            viewer.config.imagePropertyChangedListener?.invoke()
-        }
-        last = viewer
-        if (viewer is PagerViewer && viewer.isGuided) {
-            GuidedPager(viewer).run()
-        } else if (viewer != null) {
-            guidedReading.show(null, null, rightToLeft = false, backwards = false)
+    launch {
+        merge(viewers, spreadGapChanges(), layoutChanges()).collect {
+            val halves = viewModel.state.value.viewer.guidedHalves
+            guidedReading.halves.value = halves
+            applyHalves(halves)
         }
     }
+
+    // A switch is only a change of the pages when the viewer stays the same
+    var last: Viewer? = null
+    var wasEnabled = false
+    var wasWhole = false
+    combine(viewers, guidedReadingPreferences.enabled.changes(), guidedReading.halves) { viewer, enabled, _ ->
+        Triple(viewer, enabled, viewer is PagerViewer && viewer.keepsPagesWhole)
+    }
+        .distinctUntilChanged()
+        .collectLatest { (viewer, enabled, isWhole) ->
+            if (viewer != null && viewer === last && viewer is PagerViewer && viewer !is SpreadViewer) {
+                val config = viewer.config
+                val changesWidePages = isWhole != wasWhole && (config.dualPageSplit || config.dualPageRotateToFit)
+                // The pages are built for one of both, see `PagerPageHolder`
+                if (enabled != wasEnabled || changesWidePages) {
+                    if (isWhole) viewer.removeSecondHalves()
+                    config.imagePropertyChangedListener?.invoke()
+                }
+            }
+            last = viewer
+            wasEnabled = enabled
+            wasWhole = isWhole
+            if (viewer is PagerViewer && viewer.isGuided) {
+                GuidedPager(viewer).run()
+            } else if (viewer != null) {
+                guidedReading.show(null, null, rightToLeft = false, backwards = false)
+            }
+        }
+}
+
+/** The pager itself only does that when the user switches splitting off, and may then show the next page. */
+private fun PagerViewer.removeSecondHalves() {
+    if (items.none { it is InsertPage }) return
+    val second = items.getOrNull(pager.currentItem) as? InsertPage
+    if (second != null) pager.setCurrentItem(items.indexOf(second.parent), false)
+    config.dualPageSplitChangedListener?.invoke(false)
 }
 
 /** For the tap zones and the keys. */
@@ -123,6 +158,8 @@ private class GuidedPager(private val viewer: PagerViewer) {
             launch { guided.page.collect { changed() } }
             launch { activity.viewModel.state.map { it.menuVisible }.distinctUntilChanged().collect { changed() } }
             for (change in changes) {
+                // The pager keeps them for the next chapter, too
+                if (viewer.keepsPagesWhole) viewer.removeSecondHalves()
                 showPage()
                 showPanel()
                 if (scrollState == ViewPager.SCROLL_STATE_IDLE) releaseOthers()

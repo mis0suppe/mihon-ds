@@ -26,13 +26,14 @@ internal val ReaderActivity.spreadWindow: SpreadWindow
         viewModelFactory { initializer { SpreadWindow() } },
     )[SpreadWindow::class.java]
 
-/**
- * What lies between two pages in the window as it is now, or null for a single page. Guided reading
- * shows one page.
- */
+/** What lies between two pages in the window as it is now, or null for a single page. */
 internal val ReaderActivity.spreadGap: SpreadGap?
+    // Guided reading shows one page and its map
+    get() = if (guidedReadingPreferences.enabled.get()) null else windowGap
+
+/** What lies between the two halves of the window as it is now, or null when it is not divided. */
+internal val ReaderActivity.windowGap: SpreadGap?
     get() {
-        if (guidedReadingPreferences.enabled.get()) return null
         val preferences = spreadPreferences
         val window = windowBounds
         return SpreadGapRules.gap(

@@ -72,11 +72,12 @@ import kotlin.math.roundToInt
 private const val TOUCHPAD = 0
 private const val PAGES = 1
 
-/** Controls of the reader. Lives in a Presentation, so it must not open dialogs, sheets or menus. */
+/** Controls of the reader. May live in a Presentation, so it must not open dialogs, sheets or menus. */
 @Composable
 internal fun ReaderPanel(
     viewModel: ReaderViewModel,
     companion: CompanionContent?,
+    handlesBack: Boolean,
     onClose: () -> Unit,
     onNextChapter: () -> Unit,
     onPreviousChapter: () -> Unit,
@@ -90,7 +91,7 @@ internal fun ReaderPanel(
     val rightToLeft = state.viewer is R2LPagerViewer
     val onPage = { page: ReaderPage -> state.viewer?.moveToPage(page) ?: Unit }
 
-    BackHandler {
+    BackHandler(enabled = handlesBack) {
         when {
             viewModel.closeDialogOnBack() -> Unit
             pickingMode -> pickingMode = false

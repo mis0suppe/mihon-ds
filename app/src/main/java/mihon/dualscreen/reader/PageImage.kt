@@ -115,9 +115,10 @@ private suspend fun ReaderPageImageView.showPage(
 ) {
     val stream = page.stream ?: return
     val config = viewer.config
+    val settings = viewer.pictureSettings
     val buffer = withContext(Dispatchers.IO) { stream().use { Buffer().readFrom(it) } }
     val (source, animated, background) = withContext(Dispatchers.Default) {
-        val source = viewer.pictureSettings.process(buffer, second)
+        val source = settings.process(buffer, second)
         val animated = ImageUtil.isAnimatedAndSupported(source)
         val background = if (!animated && config.automaticBackground) {
             ImageUtil.chooseBackground(context, source.peek().inputStream())
