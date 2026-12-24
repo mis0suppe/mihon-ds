@@ -74,7 +74,7 @@ class SpreadRulesTest {
                         val result = spreads(count, wide, offset, anchor)
                         result.flatten() shouldBe (0 until count).toList()
                         result.filter { it.size > 1 }.flatten().none(wide::contains) shouldBe true
-                        if (anchor != null && !(offset && anchor == 1)) result.any { it.first() == anchor } shouldBe true
+                        if (anchor != null) result.any { it.first() == anchor } shouldBe true
                     }
                 }
             }
