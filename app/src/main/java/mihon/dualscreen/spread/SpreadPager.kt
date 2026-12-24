@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.isActive
 
 /** Pages that are visible together. Two spreads with the same pages in the same places are equal. */
 internal data class PageSpread(
@@ -139,7 +140,10 @@ internal class SpreadPager(
         // The pager is laid out once it knows the page to start with
         val pages = chapters.currChapter.pages?.takeIf { it.isNotEmpty() } ?: return
         rebuild(select = false)
+        // The start is not a turned page, which would hide the menu
+        pager.removeOnPageChangeListener(listener)
         moveToPage(pages[chapters.currChapter.requestedPage.coerceIn(pages.indices)])
+        pager.addOnPageChangeListener(listener)
         pager.isVisible = true
         onItemSelected(pager.currentItem)
     }
@@ -162,8 +166,14 @@ internal class SpreadPager(
     /** Called from any thread when a page has turned out to be wide. It then stands alone. */
     fun onWidePage(page: ReaderPage) {
         activity.runOnUiThread {
-            if (!widePages.add(page)) return@runOnUiThread
-            if (isIdle) rebuild() else waitingRebuild = true
+            widePages += page
+            // A page may be known already from the viewer before this one
+            val shownAsNarrow = adapter.items.any { it is PageSpread && page in it && !it.wide }
+            when {
+                !scope.isActive || !shownAsNarrow -> {}
+                isIdle -> rebuild()
+                else -> waitingRebuild = true
+            }
         }
     }
 
