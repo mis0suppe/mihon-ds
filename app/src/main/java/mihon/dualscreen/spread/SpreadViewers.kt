@@ -9,7 +9,9 @@ import eu.kanade.tachiyomi.ui.reader.viewer.pager.L2RPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.yield
 
 /** Hook for the reader: the viewer with two pages side by side, or null when the window shows one. */
 fun spreadViewer(mode: ReadingMode, activity: ReaderActivity): Viewer? = when (mode) {
@@ -20,6 +22,13 @@ fun spreadViewer(mode: ReadingMode, activity: ReaderActivity): Viewer? = when (m
 
 /** Emits when [spreadViewer] would choose another viewer than the current one. */
 fun ReaderActivity.spreadViewerChanges(): Flow<Unit> = spreadGapChanges()
+    .map {
+        // The reader only takes away the loading indicator of its last viewer, so the first one gets its chapter before
+        // it is replaced
+        viewModel.state.first { it.viewerChapters != null }
+        yield()
+        spreadGap
+    }
     .filter { gap ->
         when (val viewer = viewModel.state.value.viewer) {
             is SpreadViewer -> {

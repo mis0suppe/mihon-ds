@@ -12,7 +12,6 @@ import androidx.window.layout.WindowMetricsCalculator
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import mihon.dualscreen.display.SecondaryDisplayState
@@ -68,7 +67,7 @@ internal val ReaderActivity.spreadGap: SpreadGap?
     }
 
 /** Whenever the window may need more or fewer pages. */
-internal fun ReaderActivity.spreadGapChanges(): Flow<SpreadGap?> {
+internal fun ReaderActivity.spreadGapChanges(): Flow<Any> {
     val preferences = spreadPreferences
     return merge(
         WindowInfoTracker.getOrCreate(this).windowLayoutInfo(this)
@@ -78,5 +77,5 @@ internal fun ReaderActivity.spreadGapChanges(): Flow<SpreadGap?> {
         preferences.measureGap.changes(),
         preferences.manualGap.changes(),
         dualScreenGraph.secondaryDisplayManager.state,
-    ).map { spreadGap }
+    )
 }
