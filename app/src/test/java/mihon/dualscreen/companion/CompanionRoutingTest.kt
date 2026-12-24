@@ -182,17 +182,23 @@ class CompanionRoutingTest {
 
     @Test
     fun `screens stay with a companion that is only recreated`() {
-        val opened = OpenedScreens(displayId = 2, screens = listOf(StatsScreen()))
+        val onDisplay = OpenedScreens(CompanionPlace.OnDisplay(2), listOf(StatsScreen()))
+        onDisplay.leftBehindFor(CompanionPlace.OnDisplay(2)) shouldBe emptyList()
 
-        opened.leftBehindFor(displayId = 2) shouldBe emptyList()
+        val inPane = OpenedScreens(CompanionPlace.Pane, listOf(StatsScreen()))
+        inPane.leftBehindFor(CompanionPlace.Pane) shouldBe emptyList()
     }
 
     @Test
-    fun `screens are left behind when another display takes over or none is there`() {
-        val opened = OpenedScreens(displayId = 2, screens = listOf(StatsScreen()))
+    fun `screens are left behind when the companion moves or has no place any more`() {
+        val onDisplay = OpenedScreens(CompanionPlace.OnDisplay(2), listOf(StatsScreen()))
+        onDisplay.leftBehindFor(CompanionPlace.OnDisplay(3)) shouldBe onDisplay.screens
+        onDisplay.leftBehindFor(CompanionPlace.Pane) shouldBe onDisplay.screens
+        onDisplay.leftBehindFor(null) shouldBe onDisplay.screens
 
-        opened.leftBehindFor(displayId = 3) shouldBe opened.screens
-        opened.leftBehindFor(displayId = null) shouldBe opened.screens
+        val inPane = OpenedScreens(CompanionPlace.Pane, listOf(StatsScreen()))
+        inPane.leftBehindFor(CompanionPlace.OnDisplay(2)) shouldBe inPane.screens
+        inPane.leftBehindFor(null) shouldBe inPane.screens
     }
 
     private object UnknownScreen : Screen {

@@ -79,7 +79,7 @@ class CompanionActivity : BaseActivity() {
 
         setComposeContent {
             LaunchedEffect(Unit) {
-                snapshotFlow { CompanionBridge.companionWanted }.first { !it }
+                snapshotFlow { CompanionBridge.companionWanted }.first { it !is CompanionPlace.OnDisplay }
                 finishAndRemoveTask()
             }
 
@@ -88,7 +88,7 @@ class CompanionActivity : BaseActivity() {
             val rotation = (state as? SecondaryDisplayState.Active)?.contentRotation ?: 0
             // The system bars do not turn with the content
             Box(if (rotation == 0) Modifier else Modifier.safeDrawingPadding().turned(rotation)) {
-                CompanionNavigatorHost()
+                CompanionNavigatorHost(CompanionPlace.OnDisplay(displayId))
             }
 
             val lockEnabled by securityPreferences.useAuthenticator.collectAsState()

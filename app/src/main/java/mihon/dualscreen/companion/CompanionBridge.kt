@@ -31,23 +31,33 @@ import tachiyomi.domain.category.model.Category
  * The navigator of one host.
  *
  * @property composed The screens that are still in the composition, including those animating out.
- * @property displayId The display the host is on.
+ * @property place Where the host is, null on the main display.
  */
 class HostNavigator(
     val navigator: Navigator,
     val composed: SnapshotStateList<Screen>,
     val lifecycle: Lifecycle,
-    val displayId: Int,
+    val place: CompanionPlace?,
 )
 
-/** The screens over the companion's panel, and the display they were on. */
-internal data class OpenedScreens(val displayId: Int, val screens: List<Screen>) {
+/** Where the companion is shown. */
+sealed interface CompanionPlace {
+
+    /** On a second display, in an activity of its own. */
+    data class OnDisplay(val displayId: Int) : CompanionPlace
+
+    /** As the right half of the main window. */
+    data object Pane : CompanionPlace
+}
+
+/** The screens over the companion's panel, and the place they were in. */
+internal data class OpenedScreens(val place: CompanionPlace?, val screens: List<Screen>) {
 
     /**
-     * What has to be opened again once the companion is gone and [displayId] is the second display. Nothing while the
-     * display stays the same: Android recreates the companion there, for example for dark mode, with its screens.
+     * What has to be opened again once the companion is gone and [place] is the new one. Nothing while the place stays
+     * the same: Android recreates the companion there, for example for dark mode, with its screens.
      */
-    fun leftBehindFor(displayId: Int?): List<Screen> = if (displayId == this.displayId) emptyList() else screens
+    fun leftBehindFor(place: CompanionPlace?): List<Screen> = if (place == this.place) emptyList() else screens
 }
 
 /**
@@ -69,15 +79,18 @@ object CompanionBridge {
     var companion by mutableStateOf<HostNavigator?>(null)
         internal set
 
-    /** False asks the companion to close. */
-    internal var companionWanted by mutableStateOf(false)
+    /**
+     * Where the main host wants the companion. One that is somewhere else has to close, and the pane only opens once it
+     * is named here: until then the screens of the last companion may still be on their way.
+     */
+    internal var companionWanted by mutableStateOf<CompanionPlace?>(null)
 
     /** Outlives the companion: Android destroys it before the main display learns that a display is gone. */
     internal var companionScreens: OpenedScreens? = null
 
     /** To be opened on the main display, from where they move on to a new companion. */
-    internal fun takeLeftBehind(displayId: Int?): List<Screen> {
-        val screens = companionScreens?.leftBehindFor(displayId).orEmpty()
+    internal fun takeLeftBehind(place: CompanionPlace?): List<Screen> {
+        val screens = companionScreens?.leftBehindFor(place).orEmpty()
         if (screens.isNotEmpty()) companionScreens = null
         return screens
     }

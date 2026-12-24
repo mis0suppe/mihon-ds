@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +18,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import cafe.adriel.voyager.core.screen.Screen
@@ -42,24 +40,24 @@ private val COMPANION_START_TIMEOUT = 5.seconds
 
 /**
  * Takes the place of [DefaultNavigatorScreenTransition] on the main display. Screens keep calling `navigator.push`; one
- * that belongs on the companion is never composed here but moved to the companion's navigator. Without an active second
- * display every screen stays here.
+ * that belongs on the companion is never composed here but moved to the companion's navigator. Without a place for the
+ * companion every screen stays here.
  */
 @Composable
 fun DualScreenNavigatorHost(navigator: Navigator, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val displays = remember { context.dualScreenGraph.secondaryDisplayManager }
-    val state by displays.state.collectAsState(remember { displays.current })
-    val displayId = (state as? SecondaryDisplayState.Active)?.displayId
+    val target = LocalCompanionTarget.current
+    val place = target.place
 
-    val self = rememberHostNavigator(navigator)
+    val self = rememberHostNavigator(navigator, place = null)
     DisposableEffect(self) {
         CompanionBridge.main = self
         onDispose {
             if (CompanionBridge.main === self) CompanionBridge.main = null
             if (activity?.isFinishing == true) {
-                CompanionBridge.companionWanted = false
+                CompanionBridge.companionWanted = null
                 CompanionBridge.companionScreens = null
             }
         }
@@ -67,43 +65,57 @@ fun DualScreenNavigatorHost(navigator: Navigator, modifier: Modifier = Modifier)
 
     val companion = CompanionBridge.companion
     // Never keep a screen waiting for a companion that does not come up
-    var companionFailed by remember(displayId) { mutableStateOf(false) }
-    LaunchedEffect(displayId, companion == null) {
+    var companionFailed by remember(place) { mutableStateOf(false) }
+    LaunchedEffect(place, companion == null) {
         // Read again: after unplugging, the companion is gone before the state changes
-        val target = (displays.current as? SecondaryDisplayState.Active)?.displayId
-        if (displayId == null || companion != null) {
+        val current = when (place) {
+            is CompanionPlace.OnDisplay ->
+                (displays.current as? SecondaryDisplayState.Active)?.let { CompanionPlace.OnDisplay(it.displayId) }
+            else -> place
+        }
+        if (place == null || companion != null) {
             companionFailed = false
-            // Another display was chosen or took over. This runs again when the old companion is gone
-            if (companion != null && target != null && companion.displayId != target) {
-                CompanionBridge.companionWanted = false
+            // Another place was chosen or took over. This runs again when the old companion is gone
+            if (companion != null && current != null && companion.place != current) {
+                CompanionBridge.companionWanted = null
             }
             return@LaunchedEffect
         }
-        CompanionBridge.companionWanted = true
-        if (target != null) {
-            navigator.openLeftBehind(target)
-            CompanionActivity.start(context, target)
+        when (current) {
+            is CompanionPlace.OnDisplay -> {
+                CompanionBridge.companionWanted = current
+                navigator.openLeftBehind(current)
+                CompanionActivity.start(context, current.displayId)
+            }
+            // The pane opens as soon as it is wanted
+            CompanionPlace.Pane -> {
+                navigator.openLeftBehind(current)
+                CompanionBridge.companionWanted = current
+            }
+            null -> Unit
         }
         delay(COMPANION_START_TIMEOUT)
-        logcat { "Companion did not start on display $displayId" }
+        logcat { "Companion did not start: $place" }
         companionFailed = true
     }
-    LaunchedEffect(displayId == null) {
-        if (displayId != null) return@LaunchedEffect
-        CompanionBridge.companionWanted = false
+    LaunchedEffect(target.known, place == null) {
+        if (!target.known || place != null) return@LaunchedEffect
+        CompanionBridge.companionWanted = null
         snapshotFlow { CompanionBridge.companion }.first { it == null }
-        navigator.openLeftBehind(displayId = null)
+        navigator.openLeftBehind(place = null)
     }
 
-    if (displayId != null && companion != null) {
+    if (place != null && companion != null && companion.place == place) {
         LaunchedEffect(self, companion) {
             moveScreens(
                 from = self,
                 leaving = CompanionRouting::leavingMain,
                 prepare = { screens ->
                     // A stopped companion neither shows the screen nor lets go of its old ones
-                    if (!companion.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                        CompanionActivity.start(context, displayId)
+                    if (place is CompanionPlace.OnDisplay &&
+                        !companion.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+                    ) {
+                        CompanionActivity.start(context, place.displayId)
                     }
                     if (CompanionRouting.mustCloseFirst(
                             companion.navigator.items.drop(1) + companion.composed,
@@ -119,7 +131,7 @@ fun DualScreenNavigatorHost(navigator: Navigator, modifier: Modifier = Modifier)
         }
     }
 
-    val routes = displayId != null && !companionFailed
+    val routes = place != null && !companionFailed
     NavigatorContent(
         host = self,
         shown = if (routes) CompanionRouting.shownOnMain(navigator.items) else navigator.lastItem,
@@ -129,28 +141,28 @@ fun DualScreenNavigatorHost(navigator: Navigator, modifier: Modifier = Modifier)
 
 /**
  * Only once the companion is gone, because a screen cannot be shown twice. The screens are taken at the very end:
- * another display may appear while this waits, and then the next call has to find them.
+ * another place may appear while this waits, and then the next call has to find them.
  */
-private suspend fun Navigator.openLeftBehind(displayId: Int?) {
+private suspend fun Navigator.openLeftBehind(place: CompanionPlace?) {
     withFrameNanos {}
-    val screens = CompanionBridge.takeLeftBehind(displayId)
+    val screens = CompanionBridge.takeLeftBehind(place)
     if (screens.isNotEmpty()) push(screens)
 }
 
-/** The companion's own stack over its panel. Does not know which kind of window it is in. */
+/** The companion's own stack over its panel. */
 @Composable
-fun CompanionNavigatorHost(modifier: Modifier = Modifier) {
+internal fun CompanionNavigatorHost(place: CompanionPlace, modifier: Modifier = Modifier) {
     Navigator(CompanionHomeScreen) { navigator ->
-        // Back on the panel must not close the companion
-        BackHandler(enabled = !navigator.canPop) {}
+        // Back on the panel must not close a companion with an activity of its own. In a pane it belongs to the app
+        BackHandler(enabled = !navigator.canPop && place is CompanionPlace.OnDisplay) {}
 
-        val self = rememberHostNavigator(navigator)
+        val self = rememberHostNavigator(navigator, place)
         DisposableEffect(self) {
             CompanionBridge.companion = self
             onDispose { if (CompanionBridge.companion === self) CompanionBridge.companion = null }
         }
         val opened = navigator.items.drop(1)
-        SideEffect { CompanionBridge.companionScreens = OpenedScreens(self.displayId, opened) }
+        SideEffect { CompanionBridge.companionScreens = OpenedScreens(place, opened) }
 
         // MainActivity does the same for its own stack
         val incognitoMode = LocalContext.current.appGraph.basePreferences.incognitoMode
@@ -179,15 +191,14 @@ fun CompanionNavigatorHost(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun rememberHostNavigator(navigator: Navigator): HostNavigator {
+private fun rememberHostNavigator(navigator: Navigator, place: CompanionPlace?): HostNavigator {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val context = LocalContext.current
-    return remember(navigator, lifecycle) {
+    return remember(navigator, lifecycle, place) {
         HostNavigator(
             navigator = navigator,
             composed = mutableStateListOf(),
             lifecycle = lifecycle,
-            displayId = ContextCompat.getDisplayOrDefault(context).displayId,
+            place = place,
         )
     }
 }
@@ -195,7 +206,7 @@ private fun rememberHostNavigator(navigator: Navigator): HostNavigator {
 /**
  * One long-lived collector, because an effect keyed on the screen would be cancelled by its own pop. Voyager keeps
  * lifecycles and view models in one global store per screen key: a screen has to be gone here before it may appear on
- * the other display.
+ * the other host.
  */
 private suspend fun moveScreens(
     from: HostNavigator,

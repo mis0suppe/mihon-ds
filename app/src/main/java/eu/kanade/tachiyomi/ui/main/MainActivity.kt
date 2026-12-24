@@ -96,7 +96,6 @@ import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.isBenchmarkBuildType
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
 import eu.kanade.tachiyomi.util.system.updaterEnabled
-import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -116,6 +115,7 @@ import mihon.core.metro.metroGraph
 import mihon.core.migration.Migrator
 import mihon.domain.database.repository.DatabaseRepository
 import mihon.dualscreen.companion.DualScreenNavigatorHost
+import mihon.dualscreen.companion.setContentWithPane
 import mihon.feature.support.SupportUsScreen
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
@@ -189,7 +189,7 @@ class MainActivity : BaseActivity() {
             return
         }
 
-        setComposeContent {
+        setContentWithPane {
             val appMigrating by isAppMigrating.collectAsState()
             val databaseMigrating by databaseRepository.isMigrating.collectAsState()
             val migrating = appMigrating || databaseMigrating
@@ -208,7 +208,7 @@ class MainActivity : BaseActivity() {
                 AppMigratingScreen()
                 // Release the splash screen so the reason for the wait shows
                 LaunchedEffect(Unit) { ready = true }
-                return@setComposeContent
+                return@setContentWithPane
             }
 
             val context = LocalContext.current

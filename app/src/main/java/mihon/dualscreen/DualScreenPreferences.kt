@@ -38,4 +38,9 @@ class DualScreenPreferences(
         Preference.appStateKey("swap_presentation_rotation"),
         false,
     )
+
+    val halvesOnFold: Preference<Boolean> = preferenceStore.getBoolean("two_halves_on_fold", true)
+
+    /** Off, because upstream has a layout of its own for tablets. */
+    val halvesInWideWindows: Preference<Boolean> = preferenceStore.getBoolean("two_halves_in_wide_windows", false)
 }
