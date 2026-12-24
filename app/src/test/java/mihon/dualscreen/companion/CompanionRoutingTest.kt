@@ -201,6 +201,14 @@ class CompanionRoutingTest {
         inPane.leftBehindFor(null) shouldBe inPane.screens
     }
 
+    @Test
+    fun `screens of a pane that was gone for a moment are left behind for the next one`() {
+        val inPane = OpenedScreens(CompanionPlace.Pane, listOf(StatsScreen()))
+
+        inPane.copy(closed = true).leftBehindFor(CompanionPlace.Pane) shouldBe inPane.screens
+        inPane.copy(closed = true).leftBehindFor(null) shouldBe inPane.screens
+    }
+
     private object UnknownScreen : Screen {
         private fun readResolve(): Any = UnknownScreen
 

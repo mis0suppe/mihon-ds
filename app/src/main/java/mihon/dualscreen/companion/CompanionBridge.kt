@@ -50,14 +50,23 @@ sealed interface CompanionPlace {
     data object Pane : CompanionPlace
 }
 
-/** The screens over the companion's panel, and the place they were in. */
-internal data class OpenedScreens(val place: CompanionPlace?, val screens: List<Screen>) {
+/**
+ * The screens over the companion's panel, and the place they were in.
+ *
+ * @property closed Whether that companion is gone for good, so that not even one in the same place has its screens.
+ */
+internal data class OpenedScreens(
+    val place: CompanionPlace?,
+    val screens: List<Screen>,
+    val closed: Boolean = false,
+) {
 
     /**
      * What has to be opened again once the companion is gone and [place] is the new one. Nothing while the place stays
      * the same: Android recreates the companion there, for example for dark mode, with its screens.
      */
-    fun leftBehindFor(place: CompanionPlace?): List<Screen> = if (place == this.place) emptyList() else screens
+    fun leftBehindFor(place: CompanionPlace?): List<Screen> =
+        if (place == this.place && !closed) emptyList() else screens
 }
 
 /**
@@ -93,6 +102,14 @@ object CompanionBridge {
         val screens = companionScreens?.leftBehindFor(place).orEmpty()
         if (screens.isNotEmpty()) companionScreens = null
         return screens
+    }
+
+    /**
+     * The pane is gone, and so are its saved states. It can be back before the main host has taken the screens: while
+     * the reader covers the app, no frame is drawn, but folding the device still divides the window anew.
+     */
+    internal fun paneClosed() {
+        companionScreens = companionScreens?.let { if (it.place == CompanionPlace.Pane) it.copy(closed = true) else it }
     }
 
     private var selectedTab by mutableStateOf<Tab>(LibraryTab)

@@ -55,7 +55,10 @@ fun ComponentActivity.setContentWithPane(content: @Composable () -> Unit) = setC
     val saved = rememberSaveableStateHolder()
     val paneIsGone = target.known && target.place != CompanionPlace.Pane
     LaunchedEffect(paneIsGone) {
-        if (paneIsGone) saved.removeState(CompanionPlace.Pane.toString())
+        if (paneIsGone) {
+            saved.removeState(CompanionPlace.Pane.toString())
+            CompanionBridge.paneClosed()
+        }
     }
 
     val width = windowBounds.width
