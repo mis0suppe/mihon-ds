@@ -68,7 +68,7 @@ internal fun CompanionSurface(
     val readerTheme by preferences.readerTheme.collectPreferenceAsState()
     val background = Color(activity.baseContext.readerBackgroundColor(readerTheme))
 
-    BackHandler(onBack = onControls)
+    BackHandler { if (!activity.viewModel.closeDialogOnBack()) onControls() }
 
     Box(Modifier.fillMaxSize().background(background)) {
         CompositionLocalProvider(

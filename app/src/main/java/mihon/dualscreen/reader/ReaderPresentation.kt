@@ -27,6 +27,7 @@ import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.ui.reader.ReaderViewModel
 import eu.kanade.tachiyomi.util.view.setSecureScreen
 import logcat.LogPriority
 import mihon.app.di.appGraph
@@ -130,4 +131,15 @@ private class ReaderPresentationWindow(
         dismiss()
         composeView.disposeComposition()
     }
+}
+
+/**
+ * Back on the second display first closes what it has opened on the main one. A dialog there is a window of its own, so
+ * the reader would close instead. Returns whether there was a dialog.
+ */
+internal fun ReaderViewModel.closeDialogOnBack(): Boolean {
+    val dialog = state.value.dialog ?: return false
+    // Back does not close this one on the main display either
+    if (dialog != ReaderViewModel.Dialog.Loading) closeDialog()
+    return true
 }

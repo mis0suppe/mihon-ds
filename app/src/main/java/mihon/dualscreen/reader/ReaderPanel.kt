@@ -88,7 +88,13 @@ internal fun ReaderPanel(
     val rightToLeft = state.viewer is R2LPagerViewer
     val onPage = { page: ReaderPage -> state.viewer?.moveToPage(page) ?: Unit }
 
-    BackHandler { if (pickingMode) pickingMode = false else onClose() }
+    BackHandler {
+        when {
+            viewModel.closeDialogOnBack() -> Unit
+            pickingMode -> pickingMode = false
+            else -> onClose()
+        }
+    }
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         TopRow(state, rightToLeft, onClose, onPage)
