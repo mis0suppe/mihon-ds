@@ -220,6 +220,10 @@ private suspend fun moveScreens(
 @Composable
 private fun NavigatorContent(host: HostNavigator, shown: Screen, modifier: Modifier = Modifier) {
     val navigator = host.navigator
+    // Before the content: the last handler wins, and a recreated activity adds all of them at once. After the content,
+    // this one would close a screen that wants to go back one step itself, like the settings or the onboarding.
+    BackHandler(enabled = navigator.canPop, onBack = navigator::pop)
+
     val slideDistance = rememberSlideDistance()
     AnimatedContent(
         targetState = shown,
@@ -240,6 +244,4 @@ private fun NavigatorContent(host: HostNavigator, shown: Screen, modifier: Modif
             screen.Content()
         }
     }
-
-    BackHandler(enabled = navigator.canPop, onBack = navigator::pop)
 }
