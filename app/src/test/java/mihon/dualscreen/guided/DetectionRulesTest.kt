@@ -7,9 +7,9 @@ import org.junit.jupiter.api.Test
 
 class DetectionRulesTest {
 
-    private val high = Letterbox(0f, 0f, 800f, 1200f)
-    private val wide = Letterbox(0f, 0f, 1600f, 1200f)
-    private val square = Letterbox(0f, 0f, 640f, 640f)
+    private val high = Letterbox(800, 1200)
+    private val wide = Letterbox(1600, 1200)
+    private val square = Letterbox(640, 640)
 
     /** What the model puts out: rows of left, top, right, bottom, confidence and class, padded with zeros. */
     private fun output(vararg rows: List<Float>) =
@@ -51,11 +51,8 @@ class DetectionRulesTest {
     }
 
     @Test
-    fun `boxes of a part of the page come back in pixels of the whole page`() {
-        val part = Letterbox(100f, 50f, 640f, 640f)
-        DetectionRules.panels(output(row(10f, 20f, 110f, 220f)), part).single().shouldBeAt(110f, 70f, 210f, 270f)
-        // Not beyond the part
-        DetectionRules.panels(output(row(-10f, -20f, 700f, 220f)), part).single().shouldBeAt(100f, 50f, 740f, 270f)
+    fun `boxes end at the edges of the page`() {
+        DetectionRules.panels(output(row(90f, -20f, 700f, 700f)), high).single().shouldBeAt(0f, 0f, 800f, 1200f)
     }
 
     @Test
@@ -97,63 +94,8 @@ class DetectionRulesTest {
         DetectionRules.sampleSize(200, 12000) shouldBe 1
     }
 
-    // Margins
-
-    private val white = 0xFFFFFFFF.toInt()
-    private val black = 0xFF000000.toInt()
-
-    /** The square of the model with a page of one colour in it, black beside the page. */
-    private fun picture(page: Letterbox, color: Int): IntArray = IntArray(640 * 640) { index ->
-        val x = index % 640
-        val y = index / 640
-        val inside = x >= page.padX && x < 640 - page.padX && y >= page.padY && y < 640 - page.padY
-        if (inside) color else black
-    }
-
-    private fun IntArray.fill(left: Int, top: Int, right: Int, bottom: Int, color: Int) = apply {
-        for (y in top..<bottom) for (x in left..<right) this[y * 640 + x] = color
-    }
-
-    private fun Letterbox.shouldBePart(left: Float, top: Float, right: Float, bottom: Float) {
-        // Up to two pixels of the model remain on each side
-        this.left shouldBe (left - 2f plusOrMinus 3f)
-        this.top shouldBe (top - 2f plusOrMinus 3f)
-        this.left + width shouldBe (right + 2f plusOrMinus 3f)
-        this.top + height shouldBe (bottom + 2f plusOrMinus 3f)
-    }
-
     @Test
-    fun `white and black margins are left out`() {
-        val page = picture(high, white).fill(160, 60, 500, 600, 0xFF808080.toInt())
-        DetectionRules.withoutMargins(page, high)!!.shouldBePart(100f, 112.5f, 737.5f, 1125f)
-        val dark = picture(high, black).fill(160, 60, 500, 600, 0xFF808080.toInt())
-        DetectionRules.withoutMargins(dark, high)!!.shouldBePart(100f, 112.5f, 737.5f, 1125f)
-    }
-
-    @Test
-    fun `each edge can have its own colour`() {
-        val page = picture(square, white).fill(0, 0, 40, 640, black).fill(40, 100, 600, 600, 0xFF808080.toInt())
-        DetectionRules.withoutMargins(page, square)!!.left shouldBe (38f plusOrMinus 3f)
-    }
-
-    @Test
-    fun `dust and noise do not end a margin`() {
-        val page = picture(square, 0xFFF4F6F2.toInt())
-            .fill(100, 100, 540, 540, 0xFF808080.toInt())
-            .fill(300, 20, 302, 22, black)
-        DetectionRules.withoutMargins(page, square)!!.shouldBePart(100f, 100f, 540f, 540f)
-    }
-
-    @Test
-    fun `a page without margins, with small ones or without a picture stays as it is`() {
-        DetectionRules.withoutMargins(picture(high, 0xFF808080.toInt()), high) shouldBe null
-        DetectionRules.withoutMargins(picture(high, white), high) shouldBe null
-        val small = picture(square, white).fill(4, 4, 636, 636, 0xFF808080.toInt())
-        DetectionRules.withoutMargins(small, square) shouldBe null
-    }
-
-    @Test
-    fun `more boxes than the model has are no problem`() {
+    fun `all rows of the model can be panels`() {
         val rows = Array(DetectionRules.MAX_PANELS) { row(it * 2f, 0f, it * 2f + 2f, 100f) }
         DetectionRules.panels(output(*rows), square) shouldHaveSize 300
     }
