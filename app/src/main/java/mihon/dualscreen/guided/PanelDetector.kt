@@ -28,8 +28,17 @@ internal class PanelDetector(private val assets: AssetManager) : Closeable {
     private val input = floats(pixels.size * 3)
     private val output = floats(DetectionRules.MAX_PANELS * DetectionRules.PANEL_FIELDS)
 
-    /** @param source The picture as the reader shows it, so after splitting and rotating. */
-    suspend fun detect(source: BufferedSource, cropBorders: Boolean): PagePanels = withContext(Dispatchers.Default) {
+    /**
+     * The model and the reading order need the page as it was drawn, so it is turned back for them.
+     *
+     * @param source The picture as the reader shows it, so after splitting and rotating.
+     * @param turn How far the reader has turned it to the right, in degrees: 0, 90 or -90.
+     */
+    suspend fun detect(
+        source: BufferedSource,
+        cropBorders: Boolean,
+        turn: Int = 0,
+    ): PagePanels = withContext(Dispatchers.Default) {
         if (ImageUtil.isAnimatedAndSupported(source)) return@withContext PagePanels(0, 0, emptyList())
         val decoder = checkNotNull(
             // The same decoder as in the image view, so both crop the same borders
@@ -46,8 +55,9 @@ internal class PanelDetector(private val assets: AssetManager) : Closeable {
         try {
             // The bitmap can be smaller than the page
             val page = Letterbox(width, height)
-            draw(bitmap, page)
-            PagePanels(width, height, DetectionRules.panels(run(), page))
+            draw(bitmap, page, turn)
+            val upright = if (turn == 0) page else Letterbox(height, width)
+            PagePanels(upright.width, upright.height, DetectionRules.panels(run(), upright), turn)
         } finally {
             bitmap.recycle()
         }
@@ -58,12 +68,13 @@ internal class PanelDetector(private val assets: AssetManager) : Closeable {
     }
 
     /** Draws the page as the model wants it, black around it. */
-    private fun draw(bitmap: Bitmap, page: Letterbox) {
+    private fun draw(bitmap: Bitmap, page: Letterbox, turn: Int) {
         val size = DetectionRules.INPUT_SIZE
         val picture = createBitmap(size, size)
         val target = RectF(page.padX, page.padY, size - page.padX, size - page.padY)
         Canvas(picture).apply {
             drawColor(Color.BLACK)
+            rotate(-turn.toFloat(), size / 2f, size / 2f)
             drawBitmap(bitmap, null, target, Paint(Paint.FILTER_BITMAP_FLAG))
         }
         picture.getPixels(pixels, 0, size, 0, 0, size, size)

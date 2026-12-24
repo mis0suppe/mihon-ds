@@ -10,8 +10,26 @@ import kotlinx.coroutines.flow.update
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 
-/** The [panels] of a page as they were found, without an order, in a picture of [width] x [height] pixels. */
-internal data class PagePanels(val width: Int, val height: Int, val panels: List<PanelBox>)
+/**
+ * The [panels] of a page as they were found, without an order, in a picture of [width] x [height] pixels.
+ *
+ * @param turn How far the reader turns this picture to the right, in degrees: 0, 90 or -90.
+ */
+internal data class PagePanels(val width: Int, val height: Int, val panels: List<PanelBox>, val turn: Int = 0) {
+
+    /** In reading order, in pixels of the picture that the reader shows. A turned page is read as before turning. */
+    fun inOrder(rightToLeft: Boolean): List<PanelBox> =
+        PanelOrder.sort(panels, width, height, rightToLeft).map(::turned)
+
+    private fun turned(panel: PanelBox): PanelBox = with(panel) {
+        val page = this@PagePanels
+        when (turn) {
+            90 -> copy(left = page.height - bottom, top = left, right = page.height - top, bottom = right)
+            -90 -> copy(left = top, top = page.width - right, right = bottom, bottom = page.width - left)
+            else -> this
+        }
+    }
+}
 
 /**
  * Finds the panels of one page after the other and keeps the last results.

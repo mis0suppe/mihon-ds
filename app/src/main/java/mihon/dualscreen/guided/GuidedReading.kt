@@ -94,16 +94,18 @@ internal class GuidedReading(
         if (picture !in ready) return this
         if (picture !in results) return copy(steps = steps.searching())
         val found = results[picture] ?: return copy(steps = steps.found(null), panels = emptyList())
-        val sorted = PanelOrder.sort(found.panels, found.width, found.height, rightToLeft)
+        val sorted = found.inOrder(rightToLeft)
         return copy(steps = steps.found(sorted.size), panels = sorted)
     }
 
     private suspend fun PanelDetector.find(picture: PagePicture): PagePanels {
         val stream = checkNotNull(picture.page.stream) { "The page has no picture" }
-        val source = withContext(Dispatchers.IO) {
-            picture.settings.process(stream().use { Buffer().readFrom(it) }, picture.second)
+        val (source, turn) = withContext(Dispatchers.IO) {
+            val buffer = stream().use { Buffer().readFrom(it) }
+            val turn = picture.settings.turn(buffer)
+            picture.settings.process(buffer, picture.second) to turn
         }
-        return detect(source, picture.settings.cropBorders)
+        return detect(source, picture.settings.cropBorders, turn)
     }
 
     /**

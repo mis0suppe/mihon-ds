@@ -52,17 +52,23 @@ internal fun PagerViewer.observeItems(onChanged: () -> Unit, onRebuilt: () -> Un
 /**
  * The settings that turn a page into the picture that the pager shows.
  *
- * @param rotation Degrees for a wide page, or null to leave it as it is.
+ * @param rotation Degrees to the right for a wide page, or null to leave it as it is.
  * @param firstHalf The half of a wide page that comes first, or null when wide pages are not split.
  */
 internal data class PictureSettings(
     val cropBorders: Boolean,
-    val rotation: Float?,
+    val rotation: Int?,
     val firstHalf: ImageUtil.Side?,
 ) {
+    /** How far [process] turns this page to the right, in degrees. */
+    fun turn(source: BufferedSource): Int = rotation?.takeIf { ImageUtil.isWideImage(source) } ?: 0
+
     /** What `PagerPageHolder` does. The pager itself adds the [second] half of a split page to its items. */
     fun process(source: BufferedSource, second: Boolean): BufferedSource = when {
-        rotation != null -> if (ImageUtil.isWideImage(source)) ImageUtil.rotateImage(source, rotation) else source
+        rotation != null -> when (val turn = turn(source)) {
+            0 -> source
+            else -> ImageUtil.rotateImage(source, turn.toFloat())
+        }
         firstHalf != null && (second || ImageUtil.isWideImage(source)) -> {
             val left = (firstHalf == ImageUtil.Side.LEFT) != second
             ImageUtil.splitInHalf(source, if (left) ImageUtil.Side.LEFT else ImageUtil.Side.RIGHT)
@@ -80,7 +86,7 @@ internal val PagerViewer.pictureSettings: PictureSettings
         )
         return PictureSettings(
             cropBorders = config.imageCropBorders,
-            rotation = (if (config.dualPageRotateToFitInvert) -90f else 90f).takeIf { config.dualPageRotateToFit },
+            rotation = (if (config.dualPageRotateToFitInvert) -90 else 90).takeIf { config.dualPageRotateToFit },
             firstHalf = (if (leftFirst) ImageUtil.Side.LEFT else ImageUtil.Side.RIGHT)
                 .takeIf { config.dualPageSplit && !config.dualPageRotateToFit },
         )
