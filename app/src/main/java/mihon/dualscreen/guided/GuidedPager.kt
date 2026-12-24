@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import mihon.dualscreen.reader.items
 import mihon.dualscreen.reader.observeItems
 import mihon.dualscreen.reader.pictureSettings
+import mihon.dualscreen.reader.zoomableImage
 import mihon.dualscreen.spread.SpreadViewer
 
 /** Guides through the panels in whichever viewer the reader has, as long as guided reading is on. */
@@ -133,7 +134,7 @@ private class GuidedPager(private val viewer: PagerViewer) {
         if (holder !is PagerPageHolder) return
         holder.onImageLoaded = {
             // A picture that is loaded again starts as a whole
-            holder.image?.let { image ->
+            holder.zoomableImage?.let { image ->
                 focuses.remove(image)?.release()
                 if (shown?.image === image) shown = null
             }
@@ -141,8 +142,10 @@ private class GuidedPager(private val viewer: PagerViewer) {
         }
     }
 
-    private val PagerPageHolder.image: SubsamplingScaleImageView?
-        get() = children.filterIsInstance<SubsamplingScaleImageView>().firstOrNull()
+    private fun visibleImage(): SubsamplingScaleImageView? {
+        val item = viewer.items.getOrNull(pager.currentItem)
+        return pager.children.filterIsInstance<PagerPageHolder>().firstOrNull { it.item === item }?.zoomableImage
+    }
 
     private fun showPage() {
         val items = viewer.items
@@ -171,8 +174,7 @@ private class GuidedPager(private val viewer: PagerViewer) {
 
     private fun showPanel() {
         val panel = guided.page.value?.panel ?: return
-        val item = viewer.items.getOrNull(pager.currentItem)
-        val image = pager.children.filterIsInstance<PagerPageHolder>().firstOrNull { it.item === item }?.image
+        val image = visibleImage()
         if (image == null || !image.isReady || image.width == 0) return
         val now = Shown(image, panel)
         if (now == shown) return
@@ -186,8 +188,7 @@ private class GuidedPager(private val viewer: PagerViewer) {
     }
 
     private fun releaseOthers() {
-        val item = viewer.items.getOrNull(pager.currentItem)
-        val visible = pager.children.filterIsInstance<PagerPageHolder>().firstOrNull { it.item === item }?.image
+        val visible = visibleImage()
         focuses.keys.filter { it !== visible }.forEach { image ->
             focuses.remove(image)?.release()
             if (shown?.image === image) shown = null

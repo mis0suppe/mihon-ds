@@ -1,43 +1,19 @@
 package mihon.dualscreen.reader
 
-import android.view.View
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
-import eu.kanade.presentation.util.formattedMessage
-import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
-import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import logcat.LogPriority
 import mihon.dualscreen.display.DisplayArrangement
-import okio.Buffer
-import tachiyomi.core.common.util.system.ImageUtil
-import tachiyomi.core.common.util.system.logcat
-import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.CombinedCircularProgressIndicator
-import tachiyomi.presentation.core.i18n.stringResource
 
 /**
  * The page next to the one on the main display, with the image settings and colours of the reader. A tap turns two
@@ -65,134 +41,13 @@ internal fun CompanionPage(
             // The settings of the viewer have no state of their own, a new image reads them again
             key(item, pager.imageSettings) {
                 when (item) {
-                    is ReaderPage -> PageImage(viewer, item)
+                    is ReaderPage -> PageImage(viewer, item, onClick = viewer::turnTwoPages)
                     is ChapterTransition -> CompanionTransition(viewer.activity, item)
                     else -> CombinedCircularProgressIndicator(progress = { 0f })
                 }
             }
         }
     }
-}
-
-@Composable
-private fun PageImage(viewer: PagerViewer, page: ReaderPage) {
-    val context = rememberReaderContext()
-    val status by page.statusFlow.collectAsState()
-    val progress by page.progressFlow.collectAsState()
-    val paint = rememberLayerPaint(viewer.readerPreferences)
-    var loaded by remember { mutableStateOf(false) }
-    var failure by remember { mutableStateOf<Throwable?>(null) }
-    val view = remember {
-        ReaderPageImageView(context).apply {
-            onViewClicked = viewer::turnTwoPages
-            onImageLoaded = { loaded = true }
-            onImageLoadError = { failure = it ?: IllegalStateException() }
-        }
-    }
-    LaunchedEffect(status) {
-        failure = null
-        if (status != Page.State.Ready) return@LaunchedEffect
-        try {
-            view.showPage(viewer, page)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Throwable) {
-            logcat(LogPriority.ERROR, e)
-            failure = e
-        }
-    }
-
-    val description = stringResource(MR.strings.chapter_progress, page.number)
-    AndroidView(
-        factory = { view },
-        modifier = Modifier.fillMaxSize(),
-        onRelease = { it.recycle() },
-        update = {
-            it.contentDescription = description
-            it.setLayerType(if (paint == null) View.LAYER_TYPE_NONE else View.LAYER_TYPE_HARDWARE, paint)
-        },
-    )
-    val error = (status as? Page.State.Error)?.error ?: failure
-    when {
-        error != null -> CompanionMessage(
-            text = with(LocalContext.current) { error.formattedMessage }
-                .ifBlank { stringResource(MR.strings.decode_image_error) },
-            onRetry = { page.chapter.pageLoader?.retryPage(page) },
-        )
-        !loaded -> CombinedCircularProgressIndicator(progress = { progress / 100f })
-    }
-}
-
-/** What the pager does for its own pages, see `PagerPageHolder`. */
-private suspend fun ReaderPageImageView.showPage(viewer: PagerViewer, page: ReaderPage) {
-    val stream = page.stream ?: return
-    val config = viewer.config
-    val buffer = withContext(Dispatchers.IO) { stream().use { Buffer().readFrom(it) } }
-    val (source, animated, background) = withContext(Dispatchers.Default) {
-        val source = viewer.pictureSettings.process(buffer, second = page is InsertPage)
-        val animated = ImageUtil.isAnimatedAndSupported(source)
-        val background = if (!animated && config.automaticBackground) {
-            ImageUtil.chooseBackground(context, source.peek().inputStream())
-        } else {
-            null
-        }
-        Triple(source, animated, background)
-    }
-    pageBackground = background
-    setImage(
-        source,
-        animated,
-        ReaderPageImageView.Config(
-            zoomDuration = config.doubleTapAnimDuration,
-            minimumScaleType = config.imageScaleType,
-            cropBorders = config.imageCropBorders,
-            zoomStartPosition = config.imageZoomType,
-            landscapeZoom = config.landscapeZoom,
-        ),
-    )
-}
-
-/** Makes the items and the position of the pager readable for a composition. */
-private class PagerItems(private val viewer: PagerViewer) {
-    private var changes by mutableIntStateOf(0)
-
-    /** Changes when a setting makes the pager build all its pages again. */
-    var imageSettings by mutableIntStateOf(0)
-        private set
-
-    val mainItem: Any?
-        get() {
-            changes
-            return viewer.items.getOrNull(viewer.pager.currentItem)
-        }
-
-    fun companionItem(arrangement: DisplayArrangement): Any? {
-        changes
-        val items = viewer.items
-        val current = viewer.pager.currentItem
-        return CompanionPageRules
-            .companionPosition(current, items.size, arrangement, viewer is R2LPagerViewer)
-            ?.let(items::get)
-            // Beyond a transition there is nothing until the other chapter is loaded, or nothing at all
-            ?: items.getOrNull(current) as? ChapterTransition
-    }
-
-    fun observe(): () -> Unit {
-        val stop = viewer.observeItems(onChanged = { changes++ }, onRebuilt = { imageSettings++ })
-        // Whatever happened since the first composition
-        changes++
-        return stop
-    }
-}
-
-@Composable
-private fun rememberPagerItems(viewer: PagerViewer): PagerItems {
-    val items = remember(viewer) { PagerItems(viewer) }
-    DisposableEffect(items) {
-        val stop = items.observe()
-        onDispose { stop() }
-    }
-    return items
 }
 
 private fun PagerViewer.turnTwoPages() {

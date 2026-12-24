@@ -1,11 +1,23 @@
 package mihon.dualscreen.reader
 
 import android.database.DataSetObserver
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.core.view.children
 import androidx.viewpager.widget.DirectionalViewPager
 import androidx.viewpager.widget.ViewPager
+import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
+import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
+import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.L2RPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewerAdapter
+import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
+import mihon.dualscreen.display.DisplayArrangement
 import okio.BufferedSource
 import tachiyomi.core.common.util.system.ImageUtil
 
@@ -73,3 +85,50 @@ internal val PagerViewer.pictureSettings: PictureSettings
                 .takeIf { config.dualPageSplit && !config.dualPageRotateToFit },
         )
     }
+
+/** The view that zooms and moves the picture. An animated picture has none. */
+internal val ReaderPageImageView.zoomableImage: SubsamplingScaleImageView?
+    get() = children.filterIsInstance<SubsamplingScaleImageView>().firstOrNull()
+
+/** Makes the items and the position of the pager readable for a composition. */
+internal class PagerItems(private val viewer: PagerViewer) {
+    private var changes by mutableIntStateOf(0)
+
+    /** Changes when a setting makes the pager build all its pages again. */
+    var imageSettings by mutableIntStateOf(0)
+        private set
+
+    val mainItem: Any?
+        get() {
+            changes
+            return viewer.items.getOrNull(viewer.pager.currentItem)
+        }
+
+    fun companionItem(arrangement: DisplayArrangement): Any? {
+        changes
+        val items = viewer.items
+        val current = viewer.pager.currentItem
+        return CompanionPageRules
+            .companionPosition(current, items.size, arrangement, viewer is R2LPagerViewer)
+            ?.let(items::get)
+            // Beyond a transition there is nothing until the other chapter is loaded, or nothing at all
+            ?: items.getOrNull(current) as? ChapterTransition
+    }
+
+    fun observe(): () -> Unit {
+        val stop = viewer.observeItems(onChanged = { changes++ }, onRebuilt = { imageSettings++ })
+        // Whatever happened since the first composition
+        changes++
+        return stop
+    }
+}
+
+@Composable
+internal fun rememberPagerItems(viewer: PagerViewer): PagerItems {
+    val items = remember(viewer) { PagerItems(viewer) }
+    DisposableEffect(items) {
+        val stop = items.observe()
+        onDispose { stop() }
+    }
+    return items
+}
