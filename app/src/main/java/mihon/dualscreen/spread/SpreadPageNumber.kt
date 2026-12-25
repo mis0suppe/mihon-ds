@@ -55,7 +55,7 @@ fun ReaderPageNumber(state: ReaderViewModel.State, modifier: Modifier = Modifier
 private fun GuidedPageNumber(state: ReaderViewModel.State, page: GuidedPage?) {
     val panel = page?.steps?.panel
     if (panel != null && state.currentPage > 0 && state.totalPages > 0) {
-        OutlinedText("${state.currentPage} / ${state.totalPages} · ${panel + 1}/${page.steps.count}")
+        OutlinedText("${state.currentPage} / ${state.totalPages} • ${panel + 1}/${page.steps.count}")
     } else {
         ReaderPageIndicator(currentPage = state.currentPage, totalPages = state.totalPages)
     }
