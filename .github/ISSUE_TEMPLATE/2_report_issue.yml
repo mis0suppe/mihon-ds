@@ -1,7 +1,42 @@
 name: 🐞 Issue report
-description: Report an issue in Mihon
+description: Report an issue in something that Mihon DS adds to Mihon
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        This fork only looks after what it adds: the second display, two halves, two pages side by side, guided reading, reader controls, progress from trackers and its own updates.
+
+        **Please try the same thing in the official Mihon app first.** What happens there too belongs to [Mihon](https://github.com/mihonapp/mihon/issues) and is not fixed here.
+
+  - type: dropdown
+    id: official-app
+    attributes:
+      label: Does it also happen in the official Mihon app?
+      options:
+        - "No, only in Mihon DS"
+        - "The feature does not exist there"
+        - "Mihon DS does not start or lost data after an update, so I could not compare"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      multiple: true
+      options:
+        - Second display
+        - App in two halves
+        - Two pages side by side
+        - Guided reading
+        - Reader controls (keys, buttons, sticks)
+        - Progress from trackers
+        - Installing or updating Mihon DS
+        - Something else that only happens in Mihon DS
+    validations:
+      required: true
+
   - type: textarea
     id: reproduce-steps
     attributes:
@@ -42,17 +77,17 @@ body:
     attributes:
       label: Crash logs
       description: |
-        If you're experiencing crashes, if possible, go to the app's **More → Settings → Advanced** page, press **Dump crash logs** and share the crash logs here.
+        If the app crashes, go to **More → Settings → Advanced**, press **Share crash logs** and share the file here. The crash screen has the same button.
       placeholder: |
         You can upload the crash log file as an attachment, or paste the crash logs in plain text if needed.
 
   - type: input
-    id: mihon-version
+    id: mihon-ds-version
     attributes:
-      label: Mihon version
-      description: You can find your Mihon version in **More → About**.
+      label: Mihon DS version
+      description: You can find it in **More → About**.
       placeholder: |
-        Example: "0.21.3"
+        Example: "0.21.3-ds.1"
     validations:
       required: true
 
@@ -62,7 +97,7 @@ body:
       label: Android version
       description: You can find this somewhere in your Android settings.
       placeholder: |
-        Example: "Android 11"
+        Example: "Android 13"
     validations:
       required: true
 
@@ -72,7 +107,41 @@ body:
       label: Device
       description: List your device and model.
       placeholder: |
-        Example: "Google Pixel 5"
+        Example: "AYN Thor"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: posture
+    attributes:
+      label: How do you hold or use the device?
+      options:
+        - "Two displays, main display on top"
+        - "Two displays, main display at the bottom"
+        - "Two displays, turned like a book"
+        - "With a monitor"
+        - "Foldable, unfolded flat"
+        - "Foldable, half open"
+        - "Foldable, closed"
+        - "Tablet or phone with one display"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: second-display-position
+    attributes:
+      label: Position of the second display
+      description: You can find it in **Settings → Dual screen**. Automatic shows the position it found in brackets.
+      options:
+        - "No second display"
+        - "Auto (Below)"
+        - "Auto (Above)"
+        - "Auto (Left)"
+        - "Auto (Right)"
+        - "Below"
+        - "Above"
+        - "Left"
+        - "Right"
     validations:
       required: true
 
@@ -93,11 +162,11 @@ body:
           required: true
         - label: I have written a short but informative title.
           required: true
-        - label: I have gone through the [FAQ](https://mihon.app/docs/faq/general) and [troubleshooting guide](https://mihon.app/docs/guides/troubleshooting/).
+        - label: I have tried this in the official Mihon app, or it is about something that only exists in Mihon DS.
           required: true
-        - label: I have updated the app to version **[0.21.3](https://github.com/mihonapp/mihon/releases/latest)**.
+        - label: I have updated the app to version **[0.21.3-ds.1](https://github.com/mis0suppe/mihon-ds/releases/latest)**.
           required: true
         - label: I have filled out all of the requested information in this form, including specific version numbers.
           required: true
-        - label: I understand that **Mihon does not have or fix any extensions**, and I **will not receive help** for any issues related to sources or extensions.
+        - label: I understand that **issues of Mihon itself are not fixed here**, and that I **will not receive help** with sources or extensions.
           required: true

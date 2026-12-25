@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: ❌ Help with Extensions
+  - name: 📱 It also happens in the official Mihon app
+    url: https://github.com/mihonapp/mihon/issues
+    about: Issues of Mihon itself are not fixed in this fork. Reproduce and report them with the official app
+  - name: ❌ Help with extensions
     url: https://mihon.app/docs/faq/browse/extensions
     about: For extension-related questions/issues
   - name: 🖥️ Mihon website
     url: https://mihon.app/
-    about: Guides, troubleshooting, and answers to common questions
+    about: Guides, troubleshooting, and answers to common questions about the app in general
