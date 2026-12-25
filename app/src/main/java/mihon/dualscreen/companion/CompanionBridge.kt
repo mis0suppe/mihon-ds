@@ -165,6 +165,10 @@ object CompanionBridge {
     var updates by mutableStateOf<UpdatesOnMain?>(null)
         private set
 
+    /** Whether the updates panel says when the library was updated. Its place can be taken by the downloads. */
+    var showsLastUpdate by mutableStateOf(false)
+        internal set
+
     /** As from the toolbar of the main display, which also shows the message about it. */
     internal var updateLibrary: (suspend () -> Boolean)? = null
         private set

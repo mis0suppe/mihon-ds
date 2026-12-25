@@ -72,7 +72,10 @@ fun UpdateScreen(
 
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    CompanionBridge.UpdatesHook(state, listState, itemsBefore = 1, lastUpdated, onUpdateLibrary)
+    val controlsElsewhere = CompanionBridge.hasControls()
+    val showsLastUpdated = !controlsElsewhere || !CompanionBridge.showsLastUpdate
+    val itemsBefore = if (showsLastUpdated) 1 else 0
+    CompanionBridge.UpdatesHook(state, listState, itemsBefore, lastUpdated, onUpdateLibrary)
 
     Scaffold(
         topBar = { scrollBehavior ->
@@ -81,6 +84,7 @@ fun UpdateScreen(
                 onUpdateLibrary = { scope.launch { onUpdateLibrary() } },
                 onFilterClicked = { onFilterClicked() },
                 hasFilters = hasActiveFilters,
+                hasActions = !controlsElsewhere,
                 actionModeCounter = state.selected.size,
                 onSelectAll = { onSelectAll(true) },
                 onInvertSelection = { onInvertSelection() },
@@ -124,7 +128,7 @@ fun UpdateScreen(
                                 .padding(contentPadding)
                                 .fillMaxSize(),
                         ) {
-                            UpdatesLastUpdatedHeader(lastUpdated = lastUpdated)
+                            if (showsLastUpdated) UpdatesLastUpdatedHeader(lastUpdated = lastUpdated)
                             EmptyScreen(
                                 stringRes = if (hasActiveFilters) {
                                     MR.strings.error_no_match
@@ -139,7 +143,7 @@ fun UpdateScreen(
                             state = listState,
                             contentPadding = contentPadding,
                         ) {
-                            updatesLastUpdatedItem(lastUpdated)
+                            if (showsLastUpdated) updatesLastUpdatedItem(lastUpdated)
 
                             updatesUiItems(
                                 uiModels = state.getUiModel(),
@@ -163,6 +167,7 @@ private fun UpdatesAppBar(
     onUpdateLibrary: () -> Unit,
     onFilterClicked: () -> Unit,
     hasFilters: Boolean,
+    hasActions: Boolean,
     // For action mode
     actionModeCounter: Int,
     onSelectAll: () -> Unit,
@@ -175,6 +180,7 @@ private fun UpdatesAppBar(
         modifier = modifier,
         title = stringResource(MR.strings.label_recent_updates),
         actions = {
+            if (!hasActions) return@AppBar
             AppBarActions(
                 listOf(
                     AppBar.Action(

@@ -37,6 +37,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -119,6 +120,12 @@ internal fun UpdatesPanel() {
     LaunchedEffect(main?.chapters) { main?.let { viewModel.show(it.chapters) } }
     LaunchedEffect(chosen) { viewModel.choose(chosen?.let(LocalDate::fromEpochDays)) }
     BackHandler(enabled = view == UpdatesView.SETTINGS) { view = UpdatesView.WEEK }
+    val queue by downloads.queue.collectAsStateWithLifecycle()
+    // Not by what the panel shows, or the list above would move with every page
+    DisposableEffect(queue.isEmpty()) {
+        CompanionBridge.showsLastUpdate = queue.isEmpty()
+        onDispose { CompanionBridge.showsLastUpdate = false }
+    }
 
     Box(Modifier.fillMaxSize()) {
         PanelBackdrop(day?.cards?.firstOrNull()?.manga ?: main?.chapters?.firstOrNull()?.coverData)
