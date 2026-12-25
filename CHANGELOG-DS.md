@@ -16,6 +16,7 @@ The fork was rebuilt on Mihon 0.21.3. The last nightly, 0.1.6, was based on Miho
 ### Added
 - A panel for each of the five tabs on the second display: filters and categories of the library and of the updates, continue reading, new chapters, reading statistics, downloads, search and sources
 - Position of the second display: Auto, Below, Above, Left or Right
+- The app asks once which display is on top, so that Auto is right on devices whose main display is the bottom one
 - The app in two halves on an unfolded device, and optionally in wide windows
 - Guided reading with a map of the panels in the second half of the window
 - A list of the chapters and a button that dims the display, in the reader controls on the second display
@@ -43,10 +44,10 @@ New if you come from a release (0.1.0 or 0.1.1), known from the nightlies:
 - Two pages side by side no longer switch themselves off ([#17](https://github.com/mis0suppe/mihon-ds/issues/17))
 - The background colour and the colour filter of the reader apply to the second display ([#11](https://github.com/mis0suppe/mihon-ds/issues/11))
 - The order of panels in guided reading has new rules ([#13](https://github.com/mis0suppe/mihon-ds/issues/13))
+- Pages and strips continue in the right order when the main display is the bottom one, once you have answered which display is on top. Tested with a simulated display only ([#19](https://github.com/mis0suppe/mihon-ds/issues/19))
 - A device that unfolds flat shows two pages. Tested with a simulated fold only ([#16](https://github.com/mis0suppe/mihon-ds/issues/16))
 
 ### Known limits
-- If the main display is the bottom one (RG DS, AYANEO Pocket DS, Retroid add-on), Auto finds the wrong position. Choose Settings → Dual screen → Position of the second display → Above ([#19](https://github.com/mis0suppe/mihon-ds/issues/19))
 - Extensions made for extension library 1.5 are not loaded until they are updated. Their entries stay in the library
 - Guided reading can miss a panel or get the order wrong. It works in the paged modes only
 - Restoring a 0.1.x backup instead of updating: the settings of the second display have to be chosen again and extensions trusted again. Kitsu scores may show half of their value, and categories with the same position may be merged

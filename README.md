@@ -27,7 +27,7 @@ Switch on **Dual screen mode** during the onboarding, in the **More** tab or und
 *   **Outside the reader:** manga details and settings open on the second display while the library stays on the main one. Each of the five tabs has a panel of its own: filters and categories, continue reading, reading statistics, downloads, sources.
 *   **Reader controls:** touchpad, thumbnails of the pages, chapters, reading mode and settings.
 *   **Companion page:** the page next to the one on the main display. In the long strip modes the strip continues on the second display.
-*   **Position:** below, above, left or right of the main display. **Auto** assumes a second display below the main one and follows the way you hold the device. If your main display is the bottom one, choose **Above**.
+*   **Position:** below, above, left or right of the main display. The app asks once which display is on top, because Android does not tell. After that, **Auto** follows the way you hold the device.
 
 ### Foldables and tablets
 *   **Two halves:** on an unfolded device manga details and the panels appear in a second half next to the app. Can be switched on for wide windows too, for example on a tablet in landscape.
@@ -44,13 +44,11 @@ Everything else is Mihon. See [its website](https://mihon.app) for features and 
 ## Devices
 
 The fork is made for these kinds of devices:
-*   **Two displays:** AYN Thor, AYANEO Flip DS and similar handhelds, or a monitor.
+*   **Two displays:** Android handhelds such as the AYN Thor, Anbernic RG DS, AYANEO Pocket DS and Retroid Pocket Duo, the Retroid Dual Screen Add-on, or a monitor.
 *   **Foldables:** Microsoft Surface Duo and devices that fold like a book, such as the Galaxy Z Fold and Pixel Fold series.
 *   **Tablets.**
 
 0.21.3-ds.1 was tested on emulators with a simulated second display and a simulated fold, on Android 12L (API 32) and Android 16 (API 36). Android 8 to 10 (API 26 to 29) are untested, and Android 11, 12 and 13 to 15 (API 30, 31 and 33 to 35) were not run either. Reports from real devices are welcome.
-
-**Known limit:** on devices whose main display is the bottom one, such as the RG DS, the AYANEO Pocket DS or the Retroid add-on, the position found by **Auto** is wrong. Choose **Settings → Dual screen → Position of the second display → Above** ([#19](https://github.com/mis0suppe/mihon-ds/issues/19)).
 
 ## Next to the official app
 
