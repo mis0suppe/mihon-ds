@@ -1,0 +1,16 @@
+{
+  "uniqueId": "strukturag:libheif",
+  "artifactVersion": "1.13.0",
+  "name": "libheif",
+  "description": "Part of Image Decoder. The LGPL adds permissions to the GPL 3.0, so both texts are included.",
+  "website": "https://github.com/strukturag/libheif",
+  "developers": [
+    {
+      "name": "struktur AG"
+    }
+  ],
+  "licenses": [
+    "LGPL-3.0-or-later",
+    "GPL-3.0-or-later"
+  ]
+}

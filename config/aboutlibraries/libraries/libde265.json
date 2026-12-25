@@ -1,0 +1,16 @@
+{
+  "uniqueId": "strukturag:libde265",
+  "artifactVersion": "1.0.9",
+  "name": "libde265",
+  "description": "Part of Image Decoder. The LGPL adds permissions to the GPL 3.0, so both texts are included.",
+  "website": "https://github.com/strukturag/libde265",
+  "developers": [
+    {
+      "name": "struktur AG"
+    }
+  ],
+  "licenses": [
+    "LGPL-3.0-or-later",
+    "GPL-3.0-or-later"
+  ]
+}

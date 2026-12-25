@@ -1,0 +1,9 @@
+{
+  "uniqueId": "com.github.mihonapp:image-decoder",
+  "name": "Image Decoder",
+  "description": "Contains libheif and libde265 (LGPL-3.0-or-later, listed on their own), dav1d (BSD-2-Clause), libjxl and libwebp (BSD-3-Clause), Little CMS and Brotli (MIT), libjpeg-turbo (IJG and BSD-3-Clause) and libpng (libpng-2.0).",
+  "website": "https://github.com/mihonapp/image-decoder",
+  "licenses": [
+    "MPL-2.0"
+  ]
+}
