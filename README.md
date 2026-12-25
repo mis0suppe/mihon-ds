@@ -82,9 +82,11 @@ This is a fork of the [Mihon Open Source Project](https://github.com/mihonapp/mi
 
 ## License
 
-The source code is licensed under Apache-2.0, see below. The bundled panel model (`app/src/main/assets/panel/`) is licensed under [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html), not under Apache-2.0.
+**Source code:** Apache-2.0, see below. The bundled panel model (`app/src/main/assets/panel/`) is not part of it. It is licensed under [AGPL-3.0](LICENSE-AGPL-3.0).
 
-**LICENCE-OPEN: terms of the app file as a whole, to be written after the licence check and before anything is published.**
+**App file (APK):** offered as a whole under [AGPL-3.0](LICENSE-AGPL-3.0), because it contains the panel model. Third-party parts keep their own licenses. The app lists them under More → About → Open source licenses.
+
+**Source of the builds:** each [release](https://github.com/mis0suppe/mihon-ds/releases) links the source code it was built from. The panel model is an unchanged copy, its author publishes it together with the original weights at [this revision](https://huggingface.co/leoxs22/manga-panel-detector-yolo26n/tree/40a2854663d537563cfb95c370288a84c6505b9a). It was trained with the code of [Ultralytics](https://github.com/ultralytics/ultralytics). The [image decoder](https://github.com/mihonapp/image-decoder/tree/e03b81e18a) contains libheif and libde265 (LGPL-3.0-or-later).
 
 <pre>
 Copyright © 2015 Javier Tomás

@@ -60,8 +60,8 @@ New if you come from a release (0.1.0 or 0.1.1), known from the nightlies:
 ### Other
 - The donation request of Mihon's developer is not shown, because it does not speak for this fork. You can still support Mihon under More → Support Us
 - The model that finds the panels is by Leandro Narosky, trained on the Manga109-s dataset, and licensed under AGPL-3.0
-
-**LICENCE-OPEN: terms of the app file as a whole, to be written after the licence check and before anything is published.**
+- The app file as a whole is offered under [AGPL-3.0](LICENSE-AGPL-3.0), because it contains this model. The source code stays under Apache-2.0, third-party parts keep their own licenses
+- The list of licenses in the app names the license of three libraries that had none, and of libheif and libde265
 
 ## Older versions
 
