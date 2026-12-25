@@ -110,6 +110,9 @@ internal fun ColumnScope.FilterSheet(
     ) {
         Text(
             text = stringResource(MR.strings.action_filter_excluded_scanlators),
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = MaterialTheme.padding.medium),
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium,
         )
