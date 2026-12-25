@@ -68,6 +68,9 @@ jobs:
           mv app/build/outputs/apk/release/app-x86-release.apk mihon-ds-x86-${{ needs.get_tag.outputs.tag }}.apk
           mv app/build/outputs/apk/release/app-x86_64-release.apk mihon-ds-x86_64-${{ needs.get_tag.outputs.tag }}.apk
 
+          # Needed to read crash logs. The updater picks its file by "-foss" and "-<ABI>", so this name has neither
+          gzip -9 -c app/build/outputs/mapping/release/mapping.txt > mihon-ds-${{ needs.get_tag.outputs.tag }}.mapping.txt.gz
+
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -78,6 +81,7 @@ jobs:
             mihon-ds-armeabi-v7a-${{ needs.get_tag.outputs.tag }}.apk
             mihon-ds-x86-${{ needs.get_tag.outputs.tag }}.apk
             mihon-ds-x86_64-${{ needs.get_tag.outputs.tag }}.apk
+            mihon-ds-${{ needs.get_tag.outputs.tag }}.mapping.txt.gz
 
   build_foss:
     if: github.repository == 'mis0suppe/mihon-ds'
@@ -119,11 +123,16 @@ jobs:
 
           mv app/build/outputs/apk/foss/app-universal-foss.apk mihon-ds-${{ needs.get_tag.outputs.tag }}-foss.apk
 
+          # Not "-foss", or the updater of the FOSS build would download this file
+          gzip -9 -c app/build/outputs/mapping/foss/mapping.txt > mihon-ds-${{ needs.get_tag.outputs.tag }}.foss.mapping.txt.gz
+
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mihon-ds-foss
-          path: mihon-ds-${{ needs.get_tag.outputs.tag }}-foss.apk
+          path: |
+            mihon-ds-${{ needs.get_tag.outputs.tag }}-foss.apk
+            mihon-ds-${{ needs.get_tag.outputs.tag }}.foss.mapping.txt.gz
 
   release:
     if: github.repository == 'mis0suppe/mihon-ds'
@@ -153,7 +162,9 @@ jobs:
           tag_name: ${{ needs.get_tag.outputs.tag }}
           name: Mihon DS ${{ needs.get_tag.outputs.tag }}
           body: |
-            Check out the [past release notes](https://github.com/mis0suppe/mihon-ds/releases) if you're upgrading from an earlier version.
+            **Create a backup before you update** (More → Data and storage → Create backup) and copy the file off the device. An update cannot be undone without it.
+
+            Check out the [changelog](https://github.com/mis0suppe/mihon-ds/blob/${{ needs.get_tag.outputs.tag }}/CHANGELOG-DS.md) if you're upgrading from an earlier version.
 
             <!-->
 
@@ -171,5 +182,7 @@ jobs:
             mihon-ds-armeabi-v7a-${{ needs.get_tag.outputs.tag }}.apk
             mihon-ds-x86-${{ needs.get_tag.outputs.tag }}.apk
             mihon-ds-x86_64-${{ needs.get_tag.outputs.tag }}.apk
+            mihon-ds-${{ needs.get_tag.outputs.tag }}.mapping.txt.gz
+            mihon-ds-${{ needs.get_tag.outputs.tag }}.foss.mapping.txt.gz
           draft: true
           prerelease: false
