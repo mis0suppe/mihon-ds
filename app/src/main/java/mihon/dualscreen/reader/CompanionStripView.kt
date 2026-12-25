@@ -161,6 +161,12 @@ internal class CompanionStripView(
         if (oldw != 0 && w != oldw) post { pagesAdapter.notifyItemRangeChanged(0, pagesAdapter.itemCount) }
     }
 
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        // Compose lays this view out while it draws, so an image that gets its height then is too late for onDraw
+        post(::follow)
+    }
+
     /** Touches are handled around this view, a list that scrolls by itself would lose the main display. */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean = false
 
