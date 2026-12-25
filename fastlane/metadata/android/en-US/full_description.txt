@@ -1,4 +1,13 @@
-Features:
+Mihon DS is a fork of Mihon for devices with a second display, for foldables and for tablets. It installs next to the official app.
+
+What the fork adds:
+* Manga details, panels that match the open tab and reader controls on the second display.
+* The next page or the rest of the long strip on the second display.
+* The app in two halves and two pages side by side on foldables.
+* Guided reading from panel to panel. It can miss a panel or get the order wrong.
+* Keys, buttons and controller axes for reader actions.
+
+Features of Mihon:
 * Read your way with customizable viewing modes, including traditional right-to-left, left-to-right, and long strip for webtoons.
 * Organize your collection into custom categories, see unread badges, and get automatic updates when new chapters drop.
 * Sync your reading progress automatically with popular services like MangaBaka, MyAnimeList, AniList, Kitsu, and more.
@@ -6,4 +15,4 @@ Features:
 * Enjoy a beautiful Material You interface with full theme customization, including a strict True Dark mode.
 * And much more...
 
-The developer of this application does not have any affiliation with the content providers available, and this application hosts zero content.
+This fork is not affiliated with Mihon. The developer of this application does not have any affiliation with the content providers available, and this application hosts zero content.
