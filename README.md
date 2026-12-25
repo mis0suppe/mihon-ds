@@ -247,7 +247,7 @@ This is a fork of the [Mihon Open Source Project](https://github.com/mihonapp/mi
 
 **Source of the builds:** each [release](https://github.com/mis0suppe/mihon-ds/releases) links the source code it was built from. The panel model is an unchanged copy, its author publishes it together with the original weights at [this revision](https://huggingface.co/leoxs22/manga-panel-detector-yolo26n/tree/40a2854663d537563cfb95c370288a84c6505b9a). It was trained with the code of [Ultralytics](https://github.com/ultralytics/ultralytics). The [image decoder](https://github.com/mihonapp/image-decoder/tree/e03b81e18a) contains libheif and libde265 (LGPL-3.0-or-later).
 
-**Pictures:** the manga pages and covers in `.github/assets/readme/` belong to SHUHO SATO and are under neither of these licenses. The [terms of the rights holder](https://densho810.com/free/) apply to them.
+**Pictures:** the manga pages and covers in `.github/assets/readme/` and in the store pictures (`fastlane/`) belong to SHUHO SATO and are under neither of these licenses. The [terms of the rights holder](https://densho810.com/free/) apply to them.
 
 <details>
 <summary>Copyright notice of the source code</summary>
