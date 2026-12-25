@@ -1,0 +1,212 @@
+package mihon.dualscreen.companion
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.scale
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.crossfade
+import coil3.request.transformations
+import coil3.transform.Transformation
+import coil3.size.Size as CoilSize
+
+/**
+ * The cover as the ground of a panel, soft and behind a veil in the colour of the theme.
+ *
+ * @param cover Anything the app can load a cover from.
+ */
+@Composable
+internal fun PanelBackdrop(cover: Any?, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val ground = MaterialTheme.colorScheme.background
+    Box(modifier.fillMaxSize().background(ground)) {
+        AsyncImage(
+            model = remember(cover) {
+                ImageRequest.Builder(context)
+                    .data(cover)
+                    .size(SoftCover.WIDTH * 2, SoftCover.WIDTH * 3)
+                    .allowHardware(false)
+                    .transformations(SoftCover)
+                    .crossfade(true)
+                    .build()
+            },
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            alpha = 0.9f,
+        )
+        Spacer(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to ground.copy(alpha = 0.6f),
+                    0.55f to ground.copy(alpha = 0.84f),
+                    1f to ground,
+                ),
+            ),
+        )
+    }
+}
+
+/**
+ * Makes the cover tiny and doubles it again a few times, which is as soft as a blur. It happens once when the cover is
+ * loaded, and not with every frame.
+ */
+private object SoftCover : Transformation() {
+    const val WIDTH = 12
+    private const val DOUBLINGS = 4
+
+    override val cacheKey = "panel-backdrop"
+
+    override suspend fun transform(input: Bitmap, size: CoilSize): Bitmap {
+        val height = (WIDTH * input.height / input.width).coerceIn(1, WIDTH * 3)
+        return (1..DOUBLINGS).fold(input.scale(WIDTH, height)) { bitmap, _ ->
+            bitmap.scale(bitmap.width * 2, bitmap.height * 2)
+        }
+    }
+}
+
+@Composable
+internal fun RoundButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    FilledTonalIconButton(onClick = onClick, modifier = modifier.size(ROUND_BUTTON), enabled = enabled) {
+        Icon(icon, label)
+    }
+}
+
+@Composable
+internal fun RoundToggleButton(
+    icon: ImageVector,
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    FilledTonalIconToggleButton(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier.size(ROUND_BUTTON),
+        enabled = enabled,
+        colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            checkedContainerColor = MaterialTheme.colorScheme.primary,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+    ) {
+        Icon(icon, label)
+    }
+}
+
+private val ROUND_BUTTON = 44.dp
+
+/** The one action of a panel that matters most. */
+@Composable
+internal fun PrimaryButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(48.dp),
+        enabled = enabled,
+        contentPadding = PaddingValues(start = 14.dp, end = 18.dp),
+    ) {
+        Icon(icon, contentDescription = null)
+        Spacer(Modifier.size(8.dp))
+        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * Tabs that are only text. They scroll when there is no room for all of them.
+ *
+ * @param selected Null while the panel shows something that belongs to none of them.
+ */
+@Composable
+internal fun TextTabs(titles: List<String>, selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        modifier = modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(22.dp),
+    ) {
+        titles.forEachIndexed { index, title ->
+            val isSelected = index == selected
+            Box(
+                modifier = Modifier
+                    .height(48.dp)
+                    .widthIn(min = 44.dp)
+                    .selectable(isSelected, role = Role.Tab, onClick = { onSelect(index) })
+                    .drawBehind {
+                        if (isSelected) {
+                            val line = 3.dp.toPx()
+                            drawRect(accent, Offset(0f, size.height - line), Size(size.width, line))
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (isSelected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** The ground of a card on the backdrop. */
+@Composable
+internal fun Modifier.panelCard(shape: Shape, selected: Boolean = false): Modifier {
+    val colors = MaterialTheme.colorScheme
+    return clip(shape)
+        .background(if (selected) colors.primaryContainer else colors.background.copy(alpha = 0.6f))
+        .border(1.dp, colors.outline.copy(alpha = 0.25f), shape)
+}
