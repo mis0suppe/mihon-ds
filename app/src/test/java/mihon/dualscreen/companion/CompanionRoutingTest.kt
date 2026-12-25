@@ -50,6 +50,7 @@ class CompanionRoutingTest {
         StatsScreen(),
         CategoryScreen(),
         DownloadQueueScreen,
+        UpcomingScreen(),
         RestoreBackupScreen("uri"),
     )
 
@@ -66,7 +67,6 @@ class CompanionRoutingTest {
         ExtensionStoresScreen(),
         SourcesFilterScreen(),
         SourcePreferencesScreen(1),
-        UpcomingScreen(),
         NewUpdateScreen("version", "changes", "release", "download"),
         SupportUsScreen(),
         UnknownScreen,

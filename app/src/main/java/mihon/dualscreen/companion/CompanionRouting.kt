@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.ui.more.OnboardingScreen
 import eu.kanade.tachiyomi.ui.setting.SettingsScreen
 import eu.kanade.tachiyomi.ui.stats.StatsScreen
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
+import mihon.feature.upcoming.UpcomingScreen
 
 /** What the companion shows while no screen is open on it. */
 enum class CompanionPanel {
@@ -92,6 +93,7 @@ object CompanionRouting {
         is StatsScreen,
         is CategoryScreen,
         is DownloadQueueScreen,
+        is UpcomingScreen,
         is RestoreBackupScreen,
         -> true
         else -> false
