@@ -1,0 +1,50 @@
+package mihon.dualscreen.companion
+
+import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.source.online.HttpSource
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
+import io.mockk.mockk
+import org.junit.jupiter.api.Test
+import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.manga.model.Manga
+
+class DownloadGroupsTest {
+
+    private val source = mockk<HttpSource>()
+
+    private fun download(manga: Long, chapter: Long, number: Double = chapter.toDouble()) = Download(
+        source,
+        Manga.create().copy(id = manga),
+        Chapter.create().copy(id = chapter, chapterNumber = number),
+    )
+
+    @Test
+    fun `titles stand in the order of the queue, each one once`() {
+        val queue = listOf(download(1, 4), download(2, 12), download(1, 5))
+
+        DownloadGroups.of(queue).map { group -> group.manga.id to group.downloads.map { it.chapter.id } }
+            .shouldContainExactly(1L to listOf(4L, 5L), 2L to listOf(12L))
+    }
+
+    @Test
+    fun `a title moves to the top with all of its chapters`() {
+        val queue = listOf(download(1, 4), download(2, 12), download(1, 5), download(2, 13))
+
+        DownloadGroups.toTop(queue, mangaId = 2).map { it.chapter.id } shouldContainExactly listOf(12L, 13L, 4L, 5L)
+    }
+
+    @Test
+    fun `the range of chapters needs a number for all of them`() {
+        DownloadGroups.range(listOf(download(1, 6), download(1, 4), download(1, 5))) shouldBe (4.0 to 6.0)
+        DownloadGroups.range(listOf(download(1, 4), download(1, 5, number = -1.0))) shouldBe null
+    }
+
+    @Test
+    fun `the download that a pause has stopped has not failed`() {
+        // Pausing marks it as an error
+        DownloadGroups.hasFailed(Download.State.ERROR, paused = true) shouldBe false
+        DownloadGroups.hasFailed(Download.State.ERROR, paused = false) shouldBe true
+        DownloadGroups.hasFailed(Download.State.QUEUE, paused = false) shouldBe false
+    }
+}

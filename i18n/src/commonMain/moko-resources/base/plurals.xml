@@ -51,6 +51,14 @@
         <item quantity="other">Missing %1$s chapters</item>
     </plurals>
 
+    <plurals name="downloads_panel_failed">
+        <item quantity="one">%1$s failed</item>
+        <item quantity="other">%1$s failed</item>
+    </plurals>
+    <plurals name="downloads_panel_cancelled">
+        <item quantity="one">%1$s download cancelled</item>
+        <item quantity="other">%1$s downloads cancelled</item>
+    </plurals>
     <plurals name="manga_num_chapters">
         <item quantity="one">%1$s chapter</item>
         <item quantity="other">%1$s chapters</item>

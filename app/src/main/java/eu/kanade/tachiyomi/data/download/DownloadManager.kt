@@ -59,6 +59,9 @@ class DownloadManager(
     val isDownloaderRunning
         get() = DownloadWorker.isRunningFlow(context)
 
+    val isDownloaderPaused
+        get() = downloader.isPaused
+
     /**
      * Starts the download worker, which runs the downloader.
      */

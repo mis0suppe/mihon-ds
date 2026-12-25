@@ -13,46 +13,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.binding
-import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
-import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 
 private const val DOWNLOADS_SHOWN = 5
-
-@Inject
-@ViewModelKey
-@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
-class DownloadsViewModel(
-    private val downloadManager: DownloadManager,
-) : ViewModel() {
-
-    val queue = downloadManager.queueState
-    val running = downloadManager.isDownloaderRunning
-
-    fun setRunning(run: Boolean) {
-        if (!run) {
-            viewModelScope.launch { downloadManager.pauseDownloads() }
-        } else {
-            downloadManager.startDownloads()
-        }
-    }
-}
 
 /** The front of the download queue. Says so when there are no downloads, so that it is never blank. */
 @Composable
