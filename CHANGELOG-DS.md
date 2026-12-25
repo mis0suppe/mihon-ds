@@ -53,11 +53,6 @@ New if you come from a release (0.1.0 or 0.1.1), known from the nightlies:
 - Guided reading can miss a panel or get the order wrong. It works in the paged modes only
 - Restoring a 0.1.x backup instead of updating: the settings of the second display have to be chosen again and extensions trusted again. Kitsu scores may show half of their value, and categories with the same position may be merged
 
-### Tested
-- On emulators with a simulated second display and a simulated fold, on Android 12L (API 32) and Android 16 (API 36)
-- The update from 0.1.2 and 0.1.6 with generated libraries. The update from 0.1.0 and 0.1.1 was not run in the app
-- Not tested: Android 8 to 10 (API 26 to 29). Android 11, 12 and 13 to 15 (API 30, 31 and 33 to 35) were not run either
-
 ### Other
 - The donation request of Mihon's developer is not shown, because it does not speak for this fork. You can still support Mihon under More → Support Us
 - The model that finds the panels is by Leandro Narosky, trained on the Manga109-s dataset, and licensed under AGPL-3.0
