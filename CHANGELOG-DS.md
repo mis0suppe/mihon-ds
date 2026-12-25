@@ -29,6 +29,7 @@ New if you come from a release (0.1.0 or 0.1.1), known from the nightlies:
 - Marking chapters as read that a tracker already counts
 
 ### Changed
+- New app icon
 - Two halves are on by default on a fold or hinge. Switch them off under Settings → Dual screen → Two halves on a fold or hinge
 - Two pages in a wide window without a fold are a switch of their own now. If you used that, switch on Settings → Dual screen → In wide windows once
 - The companion page is opened in the reader and is remembered until you close the reader
