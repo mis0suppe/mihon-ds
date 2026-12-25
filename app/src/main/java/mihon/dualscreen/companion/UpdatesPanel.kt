@@ -458,6 +458,8 @@ private fun CardText(card: WeekCard, showsProgress: Boolean, modifier: Modifier 
         val room = maxHeight / LocalDensity.current.fontScale
         val tight = room < 50.dp
         val large = showsProgress && room >= 140.dp && maxWidth >= 220.dp
+        // The usual height of a line would push the label against the buttons
+        val fitted = { style: TextStyle -> if (tight) style.copy(lineHeight = 1.15.em) else style }
         Column {
             Text(
                 text = card.manga.title,
@@ -469,7 +471,7 @@ private fun CardText(card: WeekCard, showsProgress: Boolean, modifier: Modifier 
                 overflow = TextOverflow.Ellipsis,
                 style = when {
                     large -> typography.headlineSmall
-                    tight -> typography.titleSmall
+                    tight -> fitted(typography.titleSmall)
                     else -> typography.titleMedium
                 },
             )
@@ -482,7 +484,7 @@ private fun CardText(card: WeekCard, showsProgress: Boolean, modifier: Modifier 
                 color = colors.onPrimaryContainer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = typography.labelMedium,
+                style = fitted(typography.labelMedium),
             )
             if (room >= 66.dp) {
                 Text(
