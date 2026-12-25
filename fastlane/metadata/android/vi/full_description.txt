@@ -1,3 +1,5 @@
+Mihon DS là một bản phân nhánh (fork) của Mihon dành cho thiết bị có hai màn hình, thiết bị gập và máy tính bảng. Ứng dụng này không liên kết với Mihon.
+
 Các tính năng:
 * Đọc truyện theo phong cách của bạn với khả năng hiển thị tùy biến như chế độ lướt phải, lướt trái và chế độ dọc cho webtoon.
 * Quản lý thư viện của bạn với các đầu mục tự tùy biến, truyện được hiển thị với huy hiệu riêng biệt và nhận cập nhật tự động khi truyện có chương mới.

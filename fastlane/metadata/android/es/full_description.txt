@@ -1,3 +1,5 @@
+Mihon DS es una versión derivada (fork) de Mihon para dispositivos con dos pantallas, plegables y tabletas. No está afiliada a Mihon.
+
 Características:
 * Lee a tu manera con modos de visualización personalizables, incluido el tradicional de derecha a izquierda, de izquierda a derecha y modo cascada para webtoons.
 * Organiza tu colección en categorías personalizadas, consulta las insignias de no leídos y recibe actualizaciones automáticas cuando salgan nuevos capítulos.
