@@ -24,8 +24,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -61,25 +65,26 @@ object CompanionHomeScreen : Screen() {
     @Composable
     override fun Content() {
         val tabs = CompanionBridge.tabNavigator.takeIf { LocalWindowHalf.current == null }
-        if (tabs == null) {
-            Panel()
-        } else {
-            Column {
-                Box(
-                    Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
-                ) {
-                    Panel()
-                }
-                CompanionTabs(tabs, onReselectLibrary = {})
+        val panel = CompanionBridge.panel
+        var libraryView by rememberSaveable { mutableStateOf(LibraryView.TITLES) }
+        LaunchedEffect(panel) { if (panel != CompanionPanel.LIBRARY) libraryView = LibraryView.TITLES }
+        // The keyboard needs the room
+        val searches = panel == CompanionPanel.LIBRARY && libraryView == LibraryView.SEARCH
+        val hasTabs = tabs != null && !searches
+        Column {
+            val bar = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+            Box(Modifier.weight(1f).then(if (hasTabs) Modifier.consumeWindowInsets(bar) else Modifier)) {
+                Panel(panel, libraryView, onLibraryView = { libraryView = it })
             }
+            if (hasTabs) CompanionTabs(tabs, onReselectLibrary = { libraryView = LibraryView.SETTINGS })
         }
     }
 
     @Composable
-    private fun Panel() {
-        when (CompanionBridge.panel) {
+    private fun Panel(panel: CompanionPanel, libraryView: LibraryView, onLibraryView: (LibraryView) -> Unit) {
+        when (panel) {
             CompanionPanel.LOGO -> Logo()
-            CompanionPanel.LIBRARY -> LibraryPanel()
+            CompanionPanel.LIBRARY -> LibraryPanel(libraryView, onLibraryView)
             CompanionPanel.UPDATES -> UpdatesPanel()
             CompanionPanel.HISTORY -> HistoryPanel()
             CompanionPanel.BROWSE -> BrowsePanel()
@@ -144,6 +149,22 @@ internal fun Header(text: String, modifier: Modifier = Modifier) {
         text = text,
         modifier = modifier.padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
         style = MaterialTheme.typography.titleMedium,
+    )
+}
+
+@Composable
+internal fun ContinueReadingSection(continueReading: ContinueReading?) {
+    val (history, chapter) = continueReading ?: return
+    val navigator = LocalNavigator.currentOrThrow
+    val context = LocalContext.current
+
+    Header(stringResource(MR.strings.action_resume))
+    ResumeItem(
+        history = history,
+        chapterNumber = chapter.chapterNumber,
+        lastPageRead = chapter.lastPageRead,
+        onClickCover = { navigator.push(MangaScreen(history.mangaId)) },
+        onClick = { context.startActivity(ReaderActivity.newIntent(context, history.mangaId, chapter.id)) },
     )
 }
 

@@ -31,6 +31,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import tachiyomi.domain.category.model.Category
+import tachiyomi.domain.library.model.LibraryManga
 
 /**
  * The navigator of one host.
@@ -77,12 +78,18 @@ internal data class OpenedScreens(
 /**
  * What the library on the main display shows.
  *
- * @property counts Titles per category, after search and filters.
  * @property active The category in front.
+ * @property titles Those of the [active] category, after search and filters.
+ * @property query Null while nothing is searched.
+ * @property found The titles of all categories that match the [query].
  */
 data class LibraryOnMain(
-    val counts: List<Pair<Category, Int>>,
+    val categories: List<Category>,
     val active: Category?,
+    val titles: List<LibraryManga>,
+    val query: String?,
+    val found: List<LibraryManga>,
+    val isFiltered: Boolean,
 )
 
 /** Where the main display and the companion meet. They live in separate activities and compositions. */
@@ -224,18 +231,34 @@ object CompanionBridge {
     fun LibraryHook(
         categories: List<Category>,
         pagerState: PagerState,
+        searchQuery: String?,
+        hasActiveFilters: Boolean,
         getItemsForCategory: (Category) -> List<LibraryItem>,
     ) {
         if (companion == null) return
 
         // The lambda reads state of the library and stays the same object when filters change the titles
-        val counts by remember(categories, getItemsForCategory) {
-            derivedStateOf { categories.map { it to getItemsForCategory(it).size } }
+        val shown by remember(categories, pagerState, searchQuery, hasActiveFilters, getItemsForCategory) {
+            derivedStateOf {
+                // Where the pager is going, or a jump would show every category on the way
+                val active = categories.getOrNull(pagerState.targetPage)
+                LibraryOnMain(
+                    categories = categories,
+                    active = active,
+                    titles = active?.let(getItemsForCategory).orEmpty().map { it.libraryManga },
+                    query = searchQuery,
+                    found = categories.takeUnless { searchQuery.isNullOrEmpty() }.orEmpty()
+                        .flatMap(getItemsForCategory)
+                        .map { it.libraryManga }
+                        .distinctBy { it.id },
+                    isFiltered = hasActiveFilters,
+                )
+            }
         }
-        val shown = LibraryOnMain(counts, active = categories.getOrNull(pagerState.currentPage))
         DisposableEffect(shown) {
-            library = shown
-            onDispose { if (library === shown) library = null }
+            val reported = shown
+            library = reported
+            onDispose { if (library === reported) library = null }
         }
 
         val currentCategories by rememberUpdatedState(categories)

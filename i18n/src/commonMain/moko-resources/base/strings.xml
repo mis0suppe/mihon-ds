@@ -661,6 +661,9 @@
     <string name="reader_panel_companion_strip">Continue strip here</string>
     <string name="reader_panel_controls">Show controls</string>
     <string name="reader_panel_dim">Dim display</string>
+    <string name="library_panel_recent">Recently read</string>
+    <string name="library_panel_all_read">Nothing left to read here</string>
+    <string name="library_panel_details">Details</string>
     <string name="pref_auto_sync_progress_from_trackers">Sync progress from trackers</string>
     <string name="pref_auto_sync_progress_from_trackers_summary">When opening or refreshing a manga, or manually updating the library, fetch tracker progress and mark matching local chapters as read.</string>
     <string name="services">Trackers</string>

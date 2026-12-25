@@ -6,16 +6,20 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
@@ -24,6 +28,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +51,10 @@ import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.request.transformations
 import coil3.transform.Transformation
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
+import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.i18n.stringResource
 import coil3.size.Size as CoilSize
 
 /**
@@ -198,6 +207,36 @@ internal fun TextTabs(titles: List<String>, selected: Int?, onSelect: (Int) -> U
                     color = if (isSelected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+/** Settings over the whole panel, so that the main display stays free to show what they change. */
+@Composable
+internal fun PanelSettings(
+    title: String,
+    tabs: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    onBack: () -> Unit,
+    page: @Composable ColumnScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxSize().padding(vertical = 14.dp)) {
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RoundButton(
+                icon = MaterialSymbols.AutoMirroredRounded.ArrowBack,
+                label = stringResource(MR.strings.action_bar_up_description),
+                onClick = onBack,
+            )
+            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+        }
+        TextTabs(tabs, selected, onSelect, Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        key(selected) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = page)
         }
     }
 }

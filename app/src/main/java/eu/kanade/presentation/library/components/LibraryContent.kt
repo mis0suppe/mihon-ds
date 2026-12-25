@@ -55,7 +55,7 @@ fun LibraryContent(
         ),
     ) {
         val pagerState = rememberPagerState(currentPage) { categories.size }
-        CompanionBridge.LibraryHook(categories, pagerState, getItemsForCategory)
+        CompanionBridge.LibraryHook(categories, pagerState, searchQuery, hasActiveFilters, getItemsForCategory)
 
         val scope = rememberCoroutineScope()
         var isRefreshing by remember(pagerState.currentPage) { mutableStateOf(false) }
