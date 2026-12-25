@@ -2,6 +2,7 @@ package mihon.dualscreen.companion
 
 import android.content.res.Configuration
 import android.view.KeyEvent
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -23,15 +24,19 @@ import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabNavigator
+import eu.kanade.presentation.updates.UpdatesUiModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import eu.kanade.tachiyomi.ui.library.LibraryTab
+import eu.kanade.tachiyomi.ui.updates.UpdatesViewModel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.datetime.LocalDate
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryManga
+import tachiyomi.domain.updates.model.UpdatesWithRelations
 
 /**
  * The navigator of one host.
@@ -92,6 +97,17 @@ data class LibraryOnMain(
     val isFiltered: Boolean,
 )
 
+/**
+ * What the updates on the main display show.
+ *
+ * @property chapters The newest first, after the filters.
+ */
+data class UpdatesOnMain(
+    val chapters: List<UpdatesWithRelations>,
+    val isFiltered: Boolean,
+    val lastUpdated: Long,
+)
+
 /** Where the main display and the companion meet. They live in separate activities and compositions. */
 object CompanionBridge {
 
@@ -145,6 +161,14 @@ object CompanionBridge {
     var library by mutableStateOf<LibraryOnMain?>(null)
         private set
 
+    /** Null while the updates are not shown or not loaded yet. */
+    var updates by mutableStateOf<UpdatesOnMain?>(null)
+        private set
+
+    /** As from the toolbar of the main display, which also shows the message about it. */
+    internal var updateLibrary: (suspend () -> Boolean)? = null
+        private set
+
     /** Null while no source is open on the main display. */
     var source by mutableStateOf<BrowseSourceViewModel?>(null)
         private set
@@ -152,6 +176,9 @@ object CompanionBridge {
     // Without a replay, so that a request without a library to answer it is lost
     private val categoryRequests =
         MutableSharedFlow<Long>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    private val dayRequests =
+        MutableSharedFlow<LocalDate>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     val shownOnMain: Screen?
         get() = main?.let { CompanionRouting.shownOnMain(it.navigator.items) }
@@ -271,6 +298,47 @@ object CompanionBridge {
             categoryRequests.collectLatest { id ->
                 val page = currentCategories.indexOfFirst { it.id == id }
                 if (page >= 0) pagerState.animateScrollToPage(page)
+            }
+        }
+    }
+
+    /** Asks the updates on the main display to scroll to a day. */
+    internal fun showDay(date: LocalDate) {
+        dayRequests.tryEmit(date)
+    }
+
+    /**
+     * Hook for the updates.
+     *
+     * @param itemsBefore How many items of the list stand above the updates.
+     */
+    @Composable
+    fun UpdatesHook(
+        state: UpdatesViewModel.State,
+        listState: LazyListState,
+        itemsBefore: Int,
+        lastUpdated: Long,
+        onUpdateLibrary: suspend () -> Boolean,
+    ) {
+        if (companion == null) return
+
+        val chapters = remember(state.items) { state.items.map { it.update } }
+        val shown = UpdatesOnMain(chapters, state.hasActiveFilters, lastUpdated).takeUnless { state.isLoading }
+        DisposableEffect(shown) {
+            updates = shown
+            onDispose { if (updates === shown) updates = null }
+        }
+        DisposableEffect(onUpdateLibrary) {
+            updateLibrary = onUpdateLibrary
+            onDispose { if (updateLibrary === onUpdateLibrary) updateLibrary = null }
+        }
+
+        val currentState by rememberUpdatedState(state)
+        val currentItemsBefore by rememberUpdatedState(itemsBefore)
+        LaunchedEffect(listState) {
+            dayRequests.collectLatest { date ->
+                val header = currentState.getUiModel().indexOf(UpdatesUiModel.Header(date))
+                if (header >= 0) listState.animateScrollToItem(header + currentItemsBefore)
             }
         }
     }

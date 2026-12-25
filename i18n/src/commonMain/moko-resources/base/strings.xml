@@ -664,6 +664,14 @@
     <string name="library_panel_recent">Recently read</string>
     <string name="library_panel_all_read">Nothing left to read here</string>
     <string name="library_panel_details">Details</string>
+    <string name="updates_panel_month">Month</string>
+    <string name="updates_panel_read">Read</string>
+    <string name="updates_panel_expected">Expected</string>
+    <string name="updates_panel_next">Your next chapter</string>
+    <string name="updates_panel_at">You are at chapter %1$s</string>
+    <string name="updates_panel_up_to_date">You are up to date</string>
+    <string name="updates_panel_nothing_new">Nothing new on this day</string>
+    <string name="updates_panel_nothing_expected">Nothing expected yet</string>
     <string name="downloads_panel_loading">Chapter %1$s is loading</string>
     <string name="downloads_panel_range">Chapters %1$s to %2$s</string>
     <string name="downloads_panel_cancel_selected">Cancel %1$d</string>

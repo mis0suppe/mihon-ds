@@ -51,6 +51,10 @@
         <item quantity="other">Missing %1$s chapters</item>
     </plurals>
 
+    <plurals name="updates_panel_ahead">
+        <item quantity="one">%1$s chapter until then</item>
+        <item quantity="other">%1$s chapters until then</item>
+    </plurals>
     <plurals name="downloads_panel_failed">
         <item quantity="one">%1$s failed</item>
         <item quantity="other">%1$s failed</item>

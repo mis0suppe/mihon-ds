@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -29,6 +30,7 @@ import eu.kanade.tachiyomi.ui.updates.UpdatesViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import mihon.dualscreen.companion.CompanionBridge
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.CalendarMonth
 import mihon.icons.materialsymbols.rounded.FilterList
@@ -69,6 +71,8 @@ fun UpdateScreen(
     }
 
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    CompanionBridge.UpdatesHook(state, listState, itemsBefore = 1, lastUpdated, onUpdateLibrary)
 
     Scaffold(
         topBar = { scrollBehavior ->
@@ -132,6 +136,7 @@ fun UpdateScreen(
                         }
                     } else {
                         FastScrollLazyColumn(
+                            state = listState,
                             contentPadding = contentPadding,
                         ) {
                             updatesLastUpdatedItem(lastUpdated)
