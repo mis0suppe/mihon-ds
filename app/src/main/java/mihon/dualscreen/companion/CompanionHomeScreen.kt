@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -62,15 +64,15 @@ object CompanionHomeScreen : Screen() {
 
     private fun readResolve(): Any = CompanionHomeScreen
 
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     override fun Content() {
         val tabs = CompanionBridge.tabNavigator.takeIf { LocalWindowHalf.current == null }
         val panel = CompanionBridge.panel
         var libraryView by rememberSaveable { mutableStateOf(LibraryView.TITLES) }
         LaunchedEffect(panel) { if (panel != CompanionPanel.LIBRARY) libraryView = LibraryView.TITLES }
-        // The keyboard needs the room
-        val searches = panel == CompanionPanel.LIBRARY && libraryView == LibraryView.SEARCH
-        val hasTabs = tabs != null && !searches
+        // Below the keyboard the bar would only take room from the search
+        val hasTabs = tabs != null && !WindowInsets.isImeVisible
         Column {
             val bar = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
             Box(Modifier.weight(1f).then(if (hasTabs) Modifier.consumeWindowInsets(bar) else Modifier)) {

@@ -190,6 +190,8 @@ object CompanionBridge {
 
     /** @return Whether the key belongs to the tab bar on the companion. */
     internal fun changeTab(event: KeyEvent): Boolean {
+        // Behind the reader the keys belong to the reader
+        if (main?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != true) return false
         val tabs = tabNavigator ?: return false
         val selected = HomeScreen.TABS.indexOfFirst { it::class == tabs.current::class }
         val next = TabBarRules.tabAfter(event.keyCode, selected, HomeScreen.TABS.size) ?: return false
