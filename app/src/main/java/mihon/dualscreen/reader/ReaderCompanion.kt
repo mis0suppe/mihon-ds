@@ -99,7 +99,7 @@ private fun ReaderHalf(
             onControls = onControls,
         )
         else -> ReaderPanel(
-            viewModel = activity.viewModel,
+            activity = activity,
             companion = content,
             isGuiding = isGuiding,
             // In the window of the reader back is for the reader itself
@@ -111,6 +111,8 @@ private fun ReaderHalf(
             onCompanion = { companion.show(content, true) },
             onGuided = { activity.toggleGuidedReading() },
             onDim = { companion.dimmed = true },
+            showsSettings = companion.showsSettings,
+            onSettings = { companion.showsSettings = it },
         )
     }
 }

@@ -47,7 +47,14 @@ internal class ReaderCompanionState : ViewModel() {
 
     var dimmed by mutableStateOf(false)
 
-    fun shows(content: CompanionContent?): Boolean = content != null && choices[content] ?: content.isStartView
+    /**
+     * Whether the settings are open in the half. They come before every content, because choosing the long strip or
+     * guided reading in there would replace them with it.
+     */
+    var showsSettings by mutableStateOf(false)
+
+    fun shows(content: CompanionContent?): Boolean =
+        content != null && !showsSettings && choices[content] ?: content.isStartView
 
     fun show(content: CompanionContent?, shown: Boolean) {
         if (content != null) choices[content] = shown
@@ -56,6 +63,7 @@ internal class ReaderCompanionState : ViewModel() {
     /** For the keys. */
     fun toggle(content: CompanionContent?) {
         show(content, !shows(content))
+        if (content != null) showsSettings = false
         dimmed = false
     }
 }

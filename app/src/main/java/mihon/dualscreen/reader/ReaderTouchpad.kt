@@ -3,12 +3,13 @@ package mihon.dualscreen.reader
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -29,7 +29,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
+import mihon.dualscreen.companion.panelCard
 import mihon.dualscreen.input.readerInputPreferences
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.KeyboardArrowLeft
+import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -37,11 +41,11 @@ import tachiyomi.presentation.core.i18n.stringResource
  * Hands touches to the viewer as if they were made on the main display. Swiping, zooming, long taps and the user's tap
  * zones are the viewer's own.
  *
- * @param labels Names of the left and right tap zone.
+ * @param left The tap zone on the left, the other one is on the right.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun ReaderTouchpad(viewer: Viewer, labels: Pair<String, String>, modifier: Modifier = Modifier) {
+internal fun ReaderTouchpad(viewer: Viewer, left: TapZone, right: TapZone, modifier: Modifier = Modifier) {
     val preferences = LocalContext.current.readerInputPreferences
     var pad by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val gesture = remember(viewer) {
@@ -53,19 +57,22 @@ internal fun ReaderTouchpad(viewer: Viewer, labels: Pair<String, String>, modifi
     Row(
         modifier = modifier
             .fillMaxSize()
-            .padding(MaterialTheme.padding.medium)
-            .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .panelCard(RoundedCornerShape(24.dp))
             .onGloballyPositioned { pad = it }
             .pointerInteropFilter { event -> pad?.let { gesture.forward(event, it) } ?: false }
             .padding(MaterialTheme.padding.large),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(labels.first, style = MaterialTheme.typography.titleMedium)
-        Text(labels.second, style = MaterialTheme.typography.titleMedium)
+        if (left.turnsPages) Icon(MaterialSymbols.Rounded.KeyboardArrowLeft, contentDescription = null)
+        Text(left.name, style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.weight(1f))
+        Text(right.name, style = MaterialTheme.typography.titleMedium)
+        if (right.turnsPages) Icon(MaterialSymbols.Rounded.KeyboardArrowRight, contentDescription = null)
     }
 }
+
+internal class TapZone(val name: String, val turnsPages: Boolean)
 
 private class TouchpadGesture(private val target: View, private val sensitivity: () -> Int) {
 

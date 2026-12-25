@@ -45,4 +45,28 @@ class ReaderCompanionStateTest {
         state.toggle(CompanionContent.MAP)
         state.shows(CompanionContent.MAP) shouldBe true
     }
+
+    @Test
+    fun `the settings stay when they change the kind of reading`() {
+        state.showsSettings = true
+        state.shows(CompanionContent.STRIP) shouldBe false
+        state.shows(CompanionContent.MAP) shouldBe false
+        state.showsSettings = false
+        state.shows(CompanionContent.STRIP) shouldBe true
+    }
+
+    @Test
+    fun `the key leads from the settings to the content`() {
+        state.showsSettings = true
+        state.toggle(CompanionContent.MAP)
+        state.showsSettings shouldBe false
+        state.shows(CompanionContent.MAP) shouldBe true
+    }
+
+    @Test
+    fun `without a content the key leaves the settings open`() {
+        state.showsSettings = true
+        state.toggle(null)
+        state.showsSettings shouldBe true
+    }
 }

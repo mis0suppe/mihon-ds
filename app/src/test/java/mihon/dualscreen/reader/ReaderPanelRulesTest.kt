@@ -58,4 +58,13 @@ class ReaderPanelRulesTest {
     fun `a touchpad without a size does not divide by zero`() {
         ReaderPanelRules.touchpadPosition(5f, start = 5f, padSize = 0, viewerSize = 400) shouldBe 0f
     }
+
+    @Test
+    fun `only a narrow and high half has room for the cover`() {
+        ReaderPanelRules.hasCoverHeader(width = 400f, height = 820f) shouldBe true
+        // Second display, tablet and a small 4 to 3 display
+        ReaderPanelRules.hasCoverHeader(width = 538f, height = 468f) shouldBe false
+        ReaderPanelRules.hasCoverHeader(width = 640f, height = 800f) shouldBe false
+        ReaderPanelRules.hasCoverHeader(width = 427f, height = 320f) shouldBe false
+    }
 }

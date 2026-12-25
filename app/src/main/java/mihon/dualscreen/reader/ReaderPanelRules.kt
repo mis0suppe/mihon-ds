@@ -8,6 +8,12 @@ internal object ReaderPanelRules {
     /** Whether a side of the display leads to the next page and the next chapter, as in the reader's own menu. */
     fun leadsToNext(left: Boolean, rightToLeft: Boolean): Boolean = left == rightToLeft
 
+    /**
+     * Whether the header shows the cover, for a half of that size in dp. Only a narrow and high one, as on a foldable:
+     * elsewhere the cover would take room from the touchpad.
+     */
+    fun hasCoverHeader(width: Float, height: Float): Boolean = width < 500 && height >= 600
+
     /** Index of the page a chapter opens with, the same as when it is opened from the manga. */
     fun startPage(read: Boolean, lastPageRead: Int): Int = if (read) 0 else lastPageRead
 
