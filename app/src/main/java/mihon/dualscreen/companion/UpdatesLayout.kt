@@ -32,6 +32,7 @@ internal data class UpdatesLayout(
 
         private const val NARROWEST = 380
         private const val NARROW = 440
+        private const val WIDE = 600
         private const val ROOM_FOR_SETTINGS = 160
         private const val CARDS = 232
         private const val HIGHEST_CARDS = 280
@@ -67,7 +68,9 @@ internal data class UpdatesLayout(
             val base = if (tight) roomy.copy(top = 8, week = 56, gap = 8, footer = 48) else roomy
             val space = height - base.height
             val showsSettings = inPane || space - CARDS >= ROOM_FOR_SETTINGS
-            val cards = space.coerceIn(LOWEST_CARDS, if (showsSettings) CARDS else HIGHEST_CARDS)
+            // In a narrow card the cover could not grow with it
+            val highest = if (showsSettings || width < WIDE) CARDS else HIGHEST_CARDS
+            val cards = space.coerceIn(LOWEST_CARDS, highest)
             return base.copy(
                 cards = cards,
                 tallCards = cards >= TALL_CARD + TALL_CARD_TEXT * fontScale,

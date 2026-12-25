@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -341,7 +342,8 @@ private fun TileText(text: String, style: TextStyle, color: Color, modifier: Mod
         autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
         textAlign = TextAlign.Center,
         maxLines = 1,
-        style = style,
+        // The usual one would take the room from the font on a low display
+        style = style.copy(lineHeight = 1.15.em),
     )
 }
 
@@ -454,6 +456,7 @@ private fun CardText(card: WeekCard, showsProgress: Boolean, modifier: Modifier 
     BoxWithConstraints(modifier) {
         // As much as a font of any size leaves room for
         val room = maxHeight / LocalDensity.current.fontScale
+        val tight = room < 50.dp
         val large = showsProgress && room >= 140.dp && maxWidth >= 220.dp
         Column {
             Text(
@@ -464,14 +467,18 @@ private fun CardText(card: WeekCard, showsProgress: Boolean, modifier: Modifier 
                     else -> 1
                 },
                 overflow = TextOverflow.Ellipsis,
-                style = if (large) typography.headlineSmall else typography.titleMedium,
+                style = when {
+                    large -> typography.headlineSmall
+                    tight -> typography.titleSmall
+                    else -> typography.titleMedium
+                },
             )
             Text(
                 text = card.label(),
                 modifier = Modifier
                     .padding(top = if (room >= 90.dp) 6.dp else 2.dp)
                     .background(colors.primaryContainer, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                    .padding(horizontal = 8.dp, vertical = if (tight) 0.dp else 2.dp),
                 color = colors.onPrimaryContainer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

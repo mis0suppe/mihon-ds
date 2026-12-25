@@ -43,6 +43,12 @@ class UpdatesLayoutTest {
     }
 
     @Test
+    fun `cards only grow with a wide display`() {
+        display(468, 474).cards shouldBe 232
+        display(700, 474).cards shouldBe 280
+    }
+
+    @Test
     fun `a day is wide enough to be hit on the narrowest display`() {
         for (width in 360..1300) {
             val layout = display(width, 600)
