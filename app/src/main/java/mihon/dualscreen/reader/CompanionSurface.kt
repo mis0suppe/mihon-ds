@@ -47,7 +47,7 @@ import eu.kanade.tachiyomi.util.system.createReaderThemeContext
 import eu.kanade.tachiyomi.util.system.readerBackgroundColor
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.Tune
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.CombinedCircularProgressIndicator
 import tachiyomi.presentation.core.components.material.padding
@@ -89,7 +89,7 @@ internal fun CompanionSurface(
                 .padding(MaterialTheme.padding.small)
                 .alpha(0.7f),
         ) {
-            Icon(MaterialSymbols.Rounded.Close, stringResource(MR.strings.reader_panel_controls))
+            Icon(MaterialSymbols.Rounded.Tune, stringResource(MR.strings.reader_panel_controls))
         }
         if (!inWindow) ColorOverlay(preferences, brightness)
     }
