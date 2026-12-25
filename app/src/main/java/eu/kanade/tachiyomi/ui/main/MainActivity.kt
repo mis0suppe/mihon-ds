@@ -314,7 +314,7 @@ class MainActivity : BaseActivity() {
                 if (!isBenchmarkBuildType) {
                     if (isLaunch) CheckForUpdates()
                     ShowOnboarding()
-                    ShowDonationCampaign()
+                    // ShowDonationCampaign() speaks for the developer of Mihon, so the fork does not show it
                 }
             }
         }
