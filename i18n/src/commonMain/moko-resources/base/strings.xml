@@ -1020,6 +1020,7 @@
     <!-- Crash screen -->
     <string name="crash_screen_title">Whoops!</string>
     <string name="crash_screen_description">%s ran into an unexpected error. We suggest you share the crash logs in our support channel on Discord.</string>
+    <string name="crash_screen_description_fork">%1$s ran into an unexpected error. If it also happens in the official Mihon app, please report it to Mihon from there. If it only happens here, share the crash logs in an issue on github.com/mis0suppe/mihon-ds.</string>
     <string name="crash_screen_restart_application">Restart the application</string>
 
     <!-- Stats screen -->
