@@ -1,5 +1,6 @@
 package mihon.dualscreen.companion
 
+import android.view.inputmethod.EditorInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,13 +47,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -129,19 +133,17 @@ internal fun LibraryPanel(view: LibraryView, onView: (LibraryView) -> Unit) {
                 }
                 LibraryView.TITLES -> Unit
             }
-            val edge = if (maxWidth < NARROW) 14.dp else 20.dp
-            val low = maxHeight < 332.dp
-            val stripHeight = if (low) 64.dp else 114.dp
-            val stageHeight = when {
-                low -> (maxHeight - TABS_HEIGHT - stripHeight - 28.dp).coerceAtLeast(110.dp)
-                // A higher cover is also wider and would leave no room for the button
-                maxWidth < NARROW -> 180.dp
-                inPane -> 250.dp
-                else -> (maxHeight - TABS_HEIGHT - stripHeight - 42.dp).coerceIn(156.dp, 250.dp)
-            }
+            val layout = LibraryLayout.of(maxWidth.value.toInt(), maxHeight.value.toInt(), inPane)
+            val edge = layout.edge.dp
+            val stripHeight = layout.strip.dp
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                val top = if (low) 10.dp else 16.dp
-                Stage(stage, low, Modifier.height(stageHeight + top).padding(start = edge, top = top, end = edge)) {
+                Stage(
+                    title = stage,
+                    buttonsAt = layout.buttons,
+                    modifier = Modifier
+                        .padding(start = edge, top = layout.top.dp, end = edge)
+                        .height(layout.stage.dp),
+                ) {
                     if (!inPane) {
                         RoundToggleButton(
                             icon = MaterialSymbols.Rounded.Search,
@@ -160,7 +162,7 @@ internal fun LibraryPanel(view: LibraryView, onView: (LibraryView) -> Unit) {
                             onClick = { selected = random },
                         )
                     }
-                    if (!inPane) {
+                    if (!layout.showsSettings) {
                         RoundToggleButton(
                             icon = MaterialSymbols.Rounded.FilterList,
                             label = stringResource(MR.strings.action_filter),
@@ -192,7 +194,7 @@ internal fun LibraryPanel(view: LibraryView, onView: (LibraryView) -> Unit) {
                         CoverStrip(titles, shown, stripHeight, edge, onClick = { selected = it })
                     }
                 }
-                if (inPane) {
+                if (layout.showsSettings) {
                     Column(
                         Modifier
                             .padding(horizontal = edge, vertical = 14.dp)
@@ -213,75 +215,84 @@ internal fun LibraryPanel(view: LibraryView, onView: (LibraryView) -> Unit) {
     }
 }
 
-private val NARROW = 440.dp
-private val TABS_HEIGHT = 48.dp
+private val TABS_HEIGHT = LibraryLayout.TABS.dp
 
 private class StripTitle(val manga: Manga, val unread: Int)
 
-/**
- * @param low Whether there is only room for one row of buttons. The cover alone leads to the details then.
- * @param buttons The round ones at the edge.
- */
+/** @param buttons The round ones. */
 @Composable
-private fun Stage(title: StageTitle?, low: Boolean, modifier: Modifier = Modifier, buttons: @Composable () -> Unit) {
+private fun Stage(
+    title: StageTitle?,
+    buttonsAt: StageButtons,
+    modifier: Modifier = Modifier,
+    buttons: @Composable () -> Unit,
+) {
     val navigator = LocalNavigator.currentOrThrow
-    val context = LocalContext.current
+    val column = @Composable { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { buttons() } }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         if (title == null) {
             Spacer(Modifier.weight(1f))
-        } else {
-            val onDetails = { navigator.push(MangaScreen(title.manga.id)) }
-            MangaCover.Book(
-                data = title.manga,
-                modifier = Modifier.fillMaxHeight(),
-                contentDescription = title.manga.title,
-                shape = MaterialTheme.shapes.small,
-                onClick = onDetails,
-            )
-            Column(Modifier.weight(1f).fillMaxHeight()) {
-                StageText(title, Modifier.weight(1f))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PrimaryButton(
-                        icon = MaterialSymbols.RoundedFilled.PlayArrow,
-                        label = stringResource(MR.strings.action_resume),
-                        onClick = {
-                            title.chapter?.let {
-                                context.startActivity(ReaderActivity.newIntent(context, it.mangaId, it.id))
-                            }
-                        },
-                        modifier = Modifier.weight(1f, fill = false),
-                        enabled = title.chapter != null,
+            column()
+            return@Row
+        }
+        val onDetails = { navigator.push(MangaScreen(title.manga.id)) }
+        MangaCover.Book(
+            data = title.manga,
+            modifier = Modifier.fillMaxHeight(),
+            contentDescription = title.manga.title,
+            shape = MaterialTheme.shapes.small,
+            onClick = onDetails,
+        )
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                StageText(title, Modifier.weight(1f).fillMaxHeight())
+                if (buttonsAt == StageButtons.CORNER) column()
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                ResumeButton(title, Modifier.weight(1f, fill = false))
+                if (buttonsAt == StageButtons.ROW) {
+                    // The cover alone leads to the details
+                    buttons()
+                } else {
+                    RoundButton(
+                        icon = MaterialSymbols.Rounded.Info,
+                        label = stringResource(MR.strings.library_panel_details),
+                        onClick = onDetails,
                     )
-                    if (low) {
-                        buttons()
-                    } else {
-                        RoundButton(
-                            icon = MaterialSymbols.Rounded.Info,
-                            label = stringResource(MR.strings.library_panel_details),
-                            onClick = onDetails,
-                        )
-                    }
                 }
             }
         }
-        if (!low || title == null) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { buttons() }
+        if (buttonsAt == StageButtons.COLUMN) column()
     }
+}
+
+@Composable
+private fun ResumeButton(title: StageTitle, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    PrimaryButton(
+        icon = MaterialSymbols.RoundedFilled.PlayArrow,
+        label = stringResource(MR.strings.action_resume),
+        onClick = {
+            title.chapter?.let { context.startActivity(ReaderActivity.newIntent(context, it.mangaId, it.id)) }
+        },
+        modifier = modifier,
+        enabled = title.chapter != null,
+    )
 }
 
 @Composable
 private fun StageText(title: StageTitle, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(modifier) {
-        val roomy = maxHeight >= 136.dp
-        val tight = maxHeight < 92.dp
+        // As much as a font of any size leaves room for
+        val room = maxHeight / LocalDensity.current.fontScale
+        val roomy = room >= 142.dp
+        val tight = room < 92.dp
         val typography = MaterialTheme.typography
         Column {
             Text(
                 text = title.manga.title,
-                maxLines = if (roomy) 2 else 1,
+                maxLines = if (room >= 128.dp) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 style = when {
                     roomy -> typography.headlineSmall
@@ -320,7 +331,7 @@ private fun StageText(title: StageTitle, modifier: Modifier = Modifier) {
                     style = if (tight) typography.bodyMedium else typography.titleMedium,
                 )
             }
-            if (title.total > 0) {
+            if (title.total > 0 && room >= 62.dp) {
                 Row(
                     modifier = Modifier.padding(top = if (tight) 0.dp else 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -464,33 +475,35 @@ private fun LibrarySearch(onClose: () -> Unit) {
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
             ) {
-                BasicTextField(
-                    state = field,
-                    modifier = Modifier.fillMaxWidth().height(48.dp).focusRequester(focus),
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = LocalContentColor.current),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    decorator = { text ->
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(MaterialSymbols.Rounded.Search, contentDescription = null)
-                            Box(contentAlignment = Alignment.CenterStart) {
-                                if (field.text.isEmpty()) {
-                                    Text(
-                                        text = stringResource(MR.strings.action_search_hint),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                WithoutFullscreenKeyboard {
+                    BasicTextField(
+                        state = field,
+                        modifier = Modifier.fillMaxWidth().height(48.dp).focusRequester(focus),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = LocalContentColor.current),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        decorator = { text ->
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(MaterialSymbols.Rounded.Search, contentDescription = null)
+                                Box(contentAlignment = Alignment.CenterStart) {
+                                    if (field.text.isEmpty()) {
+                                        Text(
+                                            text = stringResource(MR.strings.action_search_hint),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    text()
                                 }
-                                text()
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                }
             }
             RoundButton(MaterialSymbols.Rounded.Close, stringResource(MR.strings.action_close), onClick = { close() })
         }
@@ -510,6 +523,27 @@ private fun LibrarySearch(onClose: () -> Unit) {
             }
         }
     }
+}
+
+/**
+ * A keyboard on a wide display likes to cover all of it, with a text field of its own. The search field and the display
+ * above would be of no use then.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun WithoutFullscreenKeyboard(content: @Composable () -> Unit) {
+    InterceptPlatformTextInput(
+        interceptor = { request, nextHandler ->
+            nextHandler.startInputMethod { attributes ->
+                request.createInputConnection(attributes).also {
+                    attributes.imeOptions = attributes.imeOptions or
+                        EditorInfo.IME_FLAG_NO_EXTRACT_UI or
+                        EditorInfo.IME_FLAG_NO_FULLSCREEN
+                }
+            }
+        },
+        content = content,
+    )
 }
 
 @Composable

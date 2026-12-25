@@ -40,8 +40,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.scale
@@ -163,13 +167,30 @@ internal fun PrimaryButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.height(48.dp).semantics { contentDescription = label },
         enabled = enabled,
         contentPadding = PaddingValues(start = 14.dp, end = 18.dp),
     ) {
-        Icon(icon, contentDescription = null)
-        Spacer(Modifier.size(8.dp))
-        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Layout(
+            content = {
+                Icon(icon, contentDescription = null)
+                Text(label, Modifier.clearAndSetSemantics {}, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
+        ) { (iconSlot, labelSlot), constraints ->
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val iconPart = iconSlot.measure(loose)
+            val gap = 8.dp.roundToPx()
+            val wanted = labelSlot.maxIntrinsicWidth(constraints.maxHeight)
+            val room = (constraints.maxWidth - iconPart.width - gap).coerceAtLeast(0)
+            // Less than half of the label says nothing, then the icon is clearer
+            val labelPart = labelSlot.takeIf { room * 2 >= wanted }?.measure(loose.copy(maxWidth = room))
+            val width = iconPart.width + if (labelPart != null) gap + labelPart.width else 0
+            val height = maxOf(iconPart.height, labelPart?.height ?: 0)
+            layout(width, height) {
+                iconPart.placeRelative(0, (height - iconPart.height) / 2)
+                labelPart?.placeRelative(iconPart.width + gap, (height - labelPart.height) / 2)
+            }
+        }
     }
 }
 
