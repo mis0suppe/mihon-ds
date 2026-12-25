@@ -89,6 +89,7 @@ fun ComponentActivity.setContentWithPane(content: @Composable () -> Unit) = setC
                 StatusBarBackground()
             }
         }
+        UpperDisplayPrompt(display, onMain = true)
     }
 }
 

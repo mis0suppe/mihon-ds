@@ -614,6 +614,12 @@
     <string name="second_display_below">Below</string>
     <string name="second_display_above">Above</string>
     <string name="pref_second_display_position_info">The automatic position follows the way you hold a device with two built-in displays. Choose a fixed position for a display that does not turn with the device, like a monitor.</string>
+    <string name="pref_upper_display_ask">Ask which display is on top</string>
+    <string name="pref_upper_display_ask_summary">If the automatic position is wrong</string>
+    <string name="upper_display_main">Main display</string>
+    <string name="upper_display_title">Is this the upper display?</string>
+    <string name="upper_display_info">Then tap here. If not, tap the other display. Pages and strips then continue in the right order.</string>
+    <string name="upper_display_neither">No display is above the other</string>
     <string name="pref_second_display_flipped">Turn content by 180°</string>
     <string name="pref_second_display_flipped_summary">If the second display is upside down</string>
     <string name="pref_second_display_id">Display to use</string>

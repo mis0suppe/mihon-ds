@@ -74,6 +74,31 @@ class SecondaryDisplayResolverTest {
         active(listOf(held, second)).arrangement shouldBe expected
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        "0, ABOVE",
+        "90, LEFT",
+        "180, BELOW",
+        "270, RIGHT",
+    )
+    fun `a second display on the other side follows how the device is held too`(
+        rotation: Int,
+        expected: DisplayArrangement,
+    ) {
+        val options = enabled.copy(autoSide = AutoSide.OPPOSITE)
+        val displays = listOf(main.copy(rotation = rotation), second)
+
+        active(displays, options).arrangement shouldBe expected
+        active(displays, options).contentRotation shouldBe rotation
+    }
+
+    @Test
+    fun `the other side does not change a fixed arrangement`() {
+        val options = enabled.copy(arrangement = ArrangementSetting.BELOW, autoSide = AutoSide.OPPOSITE)
+
+        active(listOf(main, second), options).arrangement shouldBe DisplayArrangement.BELOW
+    }
+
     @Test
     fun `a fixed arrangement ignores the rotation`() {
         val options = enabled.copy(arrangement = ArrangementSetting.RIGHT)

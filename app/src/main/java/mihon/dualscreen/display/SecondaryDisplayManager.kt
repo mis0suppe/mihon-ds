@@ -47,6 +47,7 @@ class SecondaryDisplayManager(
                 enabled = preferences.enabled.get(),
                 displayId = preferences.displayId.get(),
                 arrangement = preferences.arrangement.get(),
+                autoSide = preferences.autoSide.get(),
                 flipped = preferences.flipped.get(),
             ),
         )
@@ -55,7 +56,7 @@ class SecondaryDisplayManager(
         displayChanges(),
         preferences.enabled.changes(),
         preferences.displayId.changes(),
-        preferences.arrangement.changes(),
+        combine(preferences.arrangement.changes(), preferences.autoSide.changes()) { _, _ -> },
         preferences.flipped.changes(),
     ) { _, _, _, _, _ -> current }
         .distinctUntilChanged()

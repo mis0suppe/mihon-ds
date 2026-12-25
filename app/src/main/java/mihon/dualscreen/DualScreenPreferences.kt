@@ -4,6 +4,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import mihon.dualscreen.display.ArrangementSetting
+import mihon.dualscreen.display.AutoSide
 import mihon.dualscreen.display.DualScreenOptions
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
@@ -11,7 +12,7 @@ import tachiyomi.core.common.preference.getEnum
 
 /**
  * What the user chose, and nothing else: a display that disappears never changes these values. Except for
- * [arrangement], the keys are the ones of Mihon DS 0.1.x.
+ * [arrangement] and [autoSide], the keys are the ones of Mihon DS 0.1.x.
  */
 @Inject
 @SingleIn(AppScope::class)
@@ -32,6 +33,11 @@ class DualScreenPreferences(
     val arrangement: Preference<ArrangementSetting> = preferenceStore.getEnum(
         Preference.appStateKey("secondary_display_arrangement"),
         ArrangementSetting.AUTO,
+    )
+
+    val autoSide: Preference<AutoSide> = preferenceStore.getEnum(
+        Preference.appStateKey("secondary_display_auto_side"),
+        AutoSide.NOT_ASKED,
     )
 
     val flipped: Preference<Boolean> = preferenceStore.getBoolean(

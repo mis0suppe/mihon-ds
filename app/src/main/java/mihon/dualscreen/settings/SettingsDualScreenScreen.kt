@@ -10,6 +10,7 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import mihon.dualscreen.DualScreenPreferences
 import mihon.dualscreen.display.ArrangementSetting
+import mihon.dualscreen.display.AutoSide
 import mihon.dualscreen.display.DisplayArrangement
 import mihon.dualscreen.display.DisplayChoice
 import mihon.dualscreen.display.DisplayChoices
@@ -65,6 +66,7 @@ object SettingsDualScreenScreen : SearchableSettings {
     ): Preference.PreferenceGroup {
         val state by rememberDisplayState(displays)
         val enabled by preferences.enabled.collectAsState()
+        val setting by preferences.arrangement.collectAsState()
         val connected by displays.connected.collectAsState(remember { displays.connectedNow })
         val displayId by preferences.displayId.collectAsState()
         val choices = DisplayChoices.of(connected, displayId).associate { it.id to it.label() }
@@ -89,6 +91,12 @@ object SettingsDualScreenScreen : SearchableSettings {
                         val detected = arrangement?.takeIf { value == ArrangementSetting.AUTO }
                         listOfNotNull(entries[value], detected?.let { "($it)" }).joinToString(" ")
                     },
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.pref_upper_display_ask),
+                    subtitle = stringResource(MR.strings.pref_upper_display_ask_summary),
+                    visible = state is SecondaryDisplayState.Active && setting == ArrangementSetting.AUTO,
+                    onClick = { preferences.autoSide.set(AutoSide.NOT_ASKED) },
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = preferences.flipped,

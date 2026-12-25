@@ -8,6 +8,14 @@ enum class DisplayArrangement {
     ABOVE,
     ;
 
+    val opposite: DisplayArrangement
+        get() = when (this) {
+            BELOW -> ABOVE
+            RIGHT -> LEFT
+            LEFT -> RIGHT
+            ABOVE -> BELOW
+        }
+
     /** Offset of the page next to the main display's page, so that both displays read in the usual order. */
     fun companionPageOffset(rightToLeft: Boolean): Int = when (this) {
         BELOW -> 1
@@ -26,10 +34,23 @@ enum class ArrangementSetting(val fixed: DisplayArrangement?) {
     ABOVE(DisplayArrangement.ABOVE),
 }
 
+/** On which side [ArrangementSetting.AUTO] looks for the second display. Android does not tell where a panel is built in. */
+enum class AutoSide {
+    /** Treated like [AS_ASSUMED] until the user has answered [UpperDisplayQuestion]. */
+    NOT_ASKED,
+
+    /** Below the main display in the normal posture, like on the AYN Thor. */
+    AS_ASSUMED,
+
+    /** Above the main display in the normal posture, like on the RG DS. */
+    OPPOSITE,
+}
+
 data class DualScreenOptions(
     val enabled: Boolean,
     val displayId: Int = AUTO_DISPLAY_ID,
     val arrangement: ArrangementSetting = ArrangementSetting.AUTO,
+    val autoSide: AutoSide = AutoSide.NOT_ASKED,
     val flipped: Boolean = false,
 ) {
     companion object {
@@ -82,10 +103,13 @@ object SecondaryDisplayResolver {
         val flip = if (options.flipped) 180 else 0
         return SecondaryDisplayState.Active(
             displayId = second.id,
-            arrangement = fixed ?: main?.arrangementOfSecond() ?: DisplayArrangement.BELOW,
+            arrangement = fixed ?: (main?.arrangementOfSecond() ?: DisplayArrangement.BELOW).on(options.autoSide),
             contentRotation = (turned + flip).mod(360),
         )
     }
+
+    private fun DisplayArrangement.on(side: AutoSide): DisplayArrangement =
+        if (side == AutoSide.OPPOSITE) opposite else this
 
     /** Assumes a clamshell: the second display is below while the main display is held in landscape. */
     private fun DisplaySnapshot.arrangementOfSecond(): DisplayArrangement {

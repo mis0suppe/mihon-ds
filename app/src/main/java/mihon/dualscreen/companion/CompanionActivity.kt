@@ -89,6 +89,7 @@ class CompanionActivity : BaseActivity() {
             // The system bars do not turn with the content
             Box(if (rotation == 0) Modifier else Modifier.safeDrawingPadding().turned(rotation)) {
                 CompanionNavigatorHost(CompanionPlace.OnDisplay(displayId))
+                UpperDisplayPrompt(state, onMain = false)
             }
 
             val lockEnabled by securityPreferences.useAuthenticator.collectAsState()
