@@ -64,7 +64,7 @@ object HomeScreen : Screen() {
     @Suppress("ConstPropertyName")
     private const val TabNavigatorKey = "HomeTabs"
 
-    private val TABS = listOf(
+    internal val TABS = listOf(
         LibraryTab,
         UpdatesTab,
         HistoryTab,
@@ -83,10 +83,10 @@ object HomeScreen : Screen() {
             // Provide usable navigator to content screen
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 val tabletUi = isTabletUi()
-                val navigationSuiteType = if (tabletUi) {
-                    NavigationSuiteType.NavigationRail
-                } else {
-                    NavigationSuiteType.NavigationBar
+                val navigationSuiteType = when {
+                    CompanionBridge.hasTabBar() -> NavigationSuiteType.None
+                    tabletUi -> NavigationSuiteType.NavigationRail
+                    else -> NavigationSuiteType.NavigationBar
                 }
                 val navigationSuiteState = rememberNavigationSuiteScaffoldState()
                 LaunchedEffect(navigationSuiteState, tabletUi) {
@@ -205,7 +205,7 @@ object HomeScreen : Screen() {
     }
 
     @Composable
-    private fun tabBadge(tab: eu.kanade.presentation.util.Tab): (@Composable () -> Unit)? {
+    internal fun tabBadge(tab: eu.kanade.presentation.util.Tab): (@Composable () -> Unit)? {
         val context = LocalContext.current
         val count by produceState(initialValue = 0, tab) {
             val graph = context.appGraph
@@ -265,6 +265,7 @@ object HomeScreen : Screen() {
     }
 
     suspend fun showBottomNav(show: Boolean) {
+        CompanionBridge.reportTabBarWanted(show)
         showBottomNavEvent.send(show)
     }
 

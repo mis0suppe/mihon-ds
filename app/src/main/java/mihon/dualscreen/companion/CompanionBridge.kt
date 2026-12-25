@@ -1,11 +1,13 @@
 package mihon.dualscreen.companion
 
 import android.content.res.Configuration
+import android.view.KeyEvent
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +20,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.Lifecycle
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.Navigator
+import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.Tab
+import cafe.adriel.voyager.navigator.tab.TabNavigator
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.library.LibraryItem
@@ -115,6 +119,14 @@ object CompanionBridge {
 
     private var selectedTab by mutableStateOf<Tab>(LibraryTab)
 
+    /** The tabs of the main display, null while it shows something else. */
+    internal var tabNavigator by mutableStateOf<TabNavigator?>(null)
+        private set
+
+    /** False while titles are selected. Mihon has no tab bar then, and the one on the companion does not react. */
+    internal var tabsEnabled by mutableStateOf(true)
+        private set
+
     /** For settings that differ by the orientation of the main display. */
     var mainConfiguration by mutableStateOf<Configuration?>(null)
         private set
@@ -145,6 +157,39 @@ object CompanionBridge {
             selectedTab = tab
             mainConfiguration = configuration
         }
+        val tabs = LocalTabNavigator.current
+        DisposableEffect(tabs) {
+            tabNavigator = tabs
+            onDispose { if (tabNavigator === tabs) tabNavigator = null }
+        }
+    }
+
+    /** Hook for [HomeScreen], which leaves out its tab bar while the companion has it. */
+    @Composable
+    fun hasTabBar(): Boolean {
+        val companion = companion
+        val state = companion?.lifecycle?.currentStateFlow?.collectAsState()?.value
+        return TabBarRules.leavesMain(
+            target = LocalCompanionTarget.current.place,
+            companion = companion?.place,
+            companionVisible = state?.isAtLeast(Lifecycle.State.STARTED) == true,
+        )
+    }
+
+    /** Hook for [HomeScreen], whose tabs hide the bar while something is selected. */
+    fun reportTabBarWanted(wanted: Boolean) {
+        tabsEnabled = wanted
+    }
+
+    /** @return Whether the key belongs to the tab bar on the companion. */
+    internal fun changeTab(event: KeyEvent): Boolean {
+        val tabs = tabNavigator ?: return false
+        val selected = HomeScreen.TABS.indexOfFirst { it::class == tabs.current::class }
+        val next = TabBarRules.tabAfter(event.keyCode, selected, HomeScreen.TABS.size) ?: return false
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && tabsEnabled && next != selected) {
+            tabs.current = HomeScreen.TABS[next]
+        }
+        return true
     }
 
     /** Behind the status bar of the main window, null while there is nothing to match. */

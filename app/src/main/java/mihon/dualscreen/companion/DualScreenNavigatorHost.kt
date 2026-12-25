@@ -131,6 +131,8 @@ fun DualScreenNavigatorHost(navigator: Navigator, modifier: Modifier = Modifier)
         }
     }
 
+    if (CompanionBridge.hasTabBar()) TabKeys()
+
     val routes = place != null && !companionFailed
     NavigatorContent(
         host = self,
@@ -184,6 +186,7 @@ internal fun CompanionNavigatorHost(place: CompanionPlace, modifier: Modifier = 
             }
         }
 
+        if (place is CompanionPlace.OnDisplay) TabKeys()
         Surface(modifier.fillMaxSize()) {
             NavigatorContent(host = self, shown = CompanionRouting.shownOnCompanion(navigator.items))
         }
