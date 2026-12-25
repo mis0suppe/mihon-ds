@@ -1,7 +1,9 @@
 package mihon.dualscreen.companion
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -9,9 +11,16 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.util.system.activeNetworkState
+import eu.kanade.tachiyomi.util.system.networkStateFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.manga.model.Manga
 
 @Inject
@@ -19,6 +28,8 @@ import tachiyomi.domain.manga.model.Manga
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class DownloadsViewModel(
     private val downloadManager: DownloadManager,
+    context: Context,
+    preferences: DownloadPreferences,
 ) : ViewModel() {
 
     val queue = downloadManager.queueState
@@ -26,6 +37,14 @@ class DownloadsViewModel(
 
     /** Read it anew with every status: a pause sets it before it stops the running download. */
     val isPaused get() = downloadManager.isDownloaderPaused
+
+    /** What keeps the downloads from starting, null when nothing does. */
+    val networkIssue: Flow<StringResource?> = combine(
+        // Tells nothing by itself when there is no network from the start
+        context.networkStateFlow().onStart { emit(context.activeNetworkState()) },
+        preferences.downloadOnlyOverWifi.changes(),
+        DownloadGroups::networkIssue,
+    ).distinctUntilChanged()
 
     fun setRunning(run: Boolean) {
         if (!run) {
@@ -43,12 +62,17 @@ class DownloadsViewModel(
         viewModelScope.launch { downloadManager.reorderQueue(DownloadGroups.toTop(queue.value, mangaId)) }
     }
 
-    /** Starting the downloads would do for a queue that stands still, but not while others are loading. */
+    /**
+     * A queue that stands still tries the failed ones again with its next start. Without a network they stay failed
+     * then, and can be tried once more.
+     */
     fun retry(downloads: List<Download>) {
         viewModelScope.launch {
-            val before = queue.value
-            downloadManager.cancelQueuedDownloads(downloads)
-            enqueue(downloads, before)
+            if (running.first()) {
+                val before = queue.value
+                downloadManager.cancelQueuedDownloads(downloads)
+                enqueue(downloads, before)
+            }
             downloadManager.startDownloads()
         }
     }

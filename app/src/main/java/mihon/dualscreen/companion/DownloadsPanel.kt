@@ -47,6 +47,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -76,6 +77,10 @@ internal fun DownloadBar(viewModel: DownloadsViewModel, onClick: () -> Unit, mod
     val download = queue.firstOrNull { it.status == Download.State.DOWNLOADING } ?: queue.firstOrNull() ?: return
     val progress by download.progressFlow.collectAsStateWithLifecycle(download.progress)
     val failed = failedDownloads(queue, viewModel.isPaused).size
+    val issue by viewModel.networkIssue.collectAsStateWithLifecycle(null)
+    val stateColor = MaterialTheme.colorScheme.run { if (failed > 0) error else onSurfaceVariant }
+    // Two lines of a large font fit into the bar of a low display
+    val lineHeight = 1.2.em
 
     Row(
         modifier = modifier
@@ -92,8 +97,21 @@ internal fun DownloadBar(viewModel: DownloadsViewModel, onClick: () -> Unit, mod
                 text = "${download.manga.title}, ${download.chapter.label()}",
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                lineHeight = lineHeight,
                 style = MaterialTheme.typography.bodyMedium,
             )
+            val blocked = issue?.takeIf { !running }
+            if (blocked != null) {
+                Text(
+                    text = stringResource(blocked),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    lineHeight = lineHeight,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = stateColor,
+                )
+                return@Column
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Progress(progress, Modifier.weight(1f))
                 Text(
@@ -104,12 +122,9 @@ internal fun DownloadBar(viewModel: DownloadsViewModel, onClick: () -> Unit, mod
                         else -> pluralStringResource(MR.plurals.download_queue_summary, queue.size, queue.size)
                     },
                     maxLines = 1,
+                    lineHeight = lineHeight,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (failed > 0) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    color = stateColor,
                 )
             }
         }
@@ -156,6 +171,7 @@ internal fun DownloadsPanel(viewModel: DownloadsViewModel, snackbar: SnackbarHos
     val queue by viewModel.queue.collectAsStateWithLifecycle()
     val running by viewModel.running.collectAsStateWithLifecycle(false)
     val failed = failedDownloads(queue, viewModel.isPaused)
+    val issue by viewModel.networkIssue.collectAsStateWithLifecycle(null)
     var opened by rememberSaveable { mutableStateOf<Long?>(null) }
     val groups = remember(queue) { DownloadGroups.of(queue) }
     val group = groups.find { it.manga.id == opened }
@@ -181,8 +197,10 @@ internal fun DownloadsPanel(viewModel: DownloadsViewModel, snackbar: SnackbarHos
     }
     BackHandler { if (group != null) opened = null else onBack() }
 
+    val blocked = issue?.takeIf { !running }
     val state = when {
         queue.isEmpty() -> stringResource(MR.strings.information_no_downloads)
+        blocked != null -> stringResource(blocked)
         else -> listOfNotNull(
             stringResource(MR.strings.paused).takeIf { !running && failed.isEmpty() },
             (group?.downloads ?: queue).size.let { pluralStringResource(MR.plurals.download_queue_summary, it, it) },

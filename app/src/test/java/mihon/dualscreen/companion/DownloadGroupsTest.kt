@@ -2,12 +2,14 @@ package mihon.dualscreen.companion
 
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.util.system.NetworkState
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.i18n.MR
 
 class DownloadGroupsTest {
 
@@ -46,5 +48,17 @@ class DownloadGroupsTest {
         DownloadGroups.hasFailed(Download.State.ERROR, paused = true) shouldBe false
         DownloadGroups.hasFailed(Download.State.ERROR, paused = false) shouldBe true
         DownloadGroups.hasFailed(Download.State.QUEUE, paused = false) shouldBe false
+    }
+
+    @Test
+    fun `the network is named when it keeps the downloads from starting`() {
+        val offline = NetworkState(isConnected = false, isValidated = false, isWifi = false)
+        val mobile = NetworkState(isConnected = true, isValidated = true, isWifi = false)
+        val wifi = mobile.copy(isWifi = true)
+
+        DownloadGroups.networkIssue(offline, onlyOverWifi = true) shouldBe MR.strings.download_notifier_no_network
+        DownloadGroups.networkIssue(mobile, onlyOverWifi = true) shouldBe MR.strings.download_notifier_text_only_wifi
+        DownloadGroups.networkIssue(mobile, onlyOverWifi = false) shouldBe null
+        DownloadGroups.networkIssue(wifi, onlyOverWifi = true) shouldBe null
     }
 }
