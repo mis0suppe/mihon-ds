@@ -130,15 +130,18 @@ internal fun LibraryPanel(view: LibraryView, onView: (LibraryView) -> Unit) {
                 LibraryView.TITLES -> Unit
             }
             val edge = if (maxWidth < NARROW) 14.dp else 20.dp
-            val stripHeight = if (maxHeight < 340.dp) 96.dp else 114.dp
+            val low = maxHeight < 332.dp
+            val stripHeight = if (low) 64.dp else 114.dp
             val stageHeight = when {
+                low -> (maxHeight - TABS_HEIGHT - stripHeight - 28.dp).coerceAtLeast(110.dp)
                 // A higher cover is also wider and would leave no room for the button
                 maxWidth < NARROW -> 180.dp
                 inPane -> 250.dp
                 else -> (maxHeight - TABS_HEIGHT - stripHeight - 42.dp).coerceIn(156.dp, 250.dp)
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                Stage(stage, Modifier.height(stageHeight + 16.dp).padding(start = edge, top = 16.dp, end = edge)) {
+                val top = if (low) 10.dp else 16.dp
+                Stage(stage, low, Modifier.height(stageHeight + top).padding(start = edge, top = top, end = edge)) {
                     if (!inPane) {
                         RoundToggleButton(
                             icon = MaterialSymbols.Rounded.Search,
@@ -215,9 +218,12 @@ private val TABS_HEIGHT = 48.dp
 
 private class StripTitle(val manga: Manga, val unread: Int)
 
-/** @param buttons The round ones at the edge. */
+/**
+ * @param low Whether there is only room for one row of buttons. The cover alone leads to the details then.
+ * @param buttons The round ones at the edge.
+ */
 @Composable
-private fun Stage(title: StageTitle?, modifier: Modifier = Modifier, buttons: @Composable () -> Unit) {
+private fun Stage(title: StageTitle?, low: Boolean, modifier: Modifier = Modifier, buttons: @Composable () -> Unit) {
     val navigator = LocalNavigator.currentOrThrow
     val context = LocalContext.current
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -249,15 +255,19 @@ private fun Stage(title: StageTitle?, modifier: Modifier = Modifier, buttons: @C
                         modifier = Modifier.weight(1f, fill = false),
                         enabled = title.chapter != null,
                     )
-                    RoundButton(
-                        icon = MaterialSymbols.Rounded.Info,
-                        label = stringResource(MR.strings.library_panel_details),
-                        onClick = onDetails,
-                    )
+                    if (low) {
+                        buttons()
+                    } else {
+                        RoundButton(
+                            icon = MaterialSymbols.Rounded.Info,
+                            label = stringResource(MR.strings.library_panel_details),
+                            onClick = onDetails,
+                        )
+                    }
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { buttons() }
+        if (!low || title == null) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { buttons() }
     }
 }
 
@@ -266,14 +276,20 @@ private fun StageText(title: StageTitle, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(modifier) {
         val roomy = maxHeight >= 136.dp
+        val tight = maxHeight < 92.dp
+        val typography = MaterialTheme.typography
         Column {
             Text(
                 text = title.manga.title,
                 maxLines = if (roomy) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
-                style = if (roomy) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                style = when {
+                    roomy -> typography.headlineSmall
+                    tight -> typography.titleMedium
+                    else -> typography.titleLarge
+                },
             )
-            title.manga.author?.takeIf(String::isNotBlank)?.let {
+            title.manga.author?.takeIf { it.isNotBlank() && !tight }?.let {
                 Text(
                     text = it,
                     maxLines = 1,
@@ -292,15 +308,21 @@ private fun StageText(title: StageTitle, modifier: Modifier = Modifier) {
                 val page = (chapter.lastPageRead + 1).toInt()
                 Text(
                     text = if (page > 1) "$number • ${stringResource(MR.strings.chapter_progress, page)}" else number,
-                    modifier = Modifier.padding(top = if (roomy) 10.dp else 4.dp),
+                    modifier = Modifier.padding(
+                        top = when {
+                            roomy -> 10.dp
+                            tight -> 0.dp
+                            else -> 4.dp
+                        },
+                    ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = if (tight) typography.bodyMedium else typography.titleMedium,
                 )
             }
             if (title.total > 0) {
                 Row(
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = if (tight) 0.dp else 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

@@ -131,7 +131,7 @@ fun DualScreenNavigatorHost(navigator: Navigator, modifier: Modifier = Modifier)
         }
     }
 
-    if (CompanionBridge.hasTabBar()) TabKeys()
+    if (CompanionBridge.hasControls()) TabKeys()
 
     val routes = place != null && !companionFailed
     NavigatorContent(
@@ -188,7 +188,9 @@ internal fun CompanionNavigatorHost(place: CompanionPlace, modifier: Modifier = 
 
         if (place is CompanionPlace.OnDisplay) TabKeys()
         Surface(modifier.fillMaxSize()) {
-            NavigatorContent(host = self, shown = CompanionRouting.shownOnCompanion(navigator.items))
+            WithTabs(TabBarRules.isUnderScreens(place, rememberHasShoulderKeys())) {
+                NavigatorContent(host = self, shown = CompanionRouting.shownOnCompanion(navigator.items))
+            }
         }
     }
 }

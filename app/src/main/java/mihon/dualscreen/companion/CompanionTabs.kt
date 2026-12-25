@@ -3,9 +3,14 @@ package mihon.dualscreen.companion
 import android.view.InputDevice
 import android.view.KeyEvent
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -30,6 +35,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabNavigator
 import eu.kanade.presentation.util.Tab
@@ -38,16 +45,31 @@ import eu.kanade.tachiyomi.ui.library.LibraryTab
 import kotlinx.coroutines.launch
 
 /**
- * The tab bar of Mihon while it is on the second display.
+ * Puts the tab bar of Mihon under the [content] while it is on the second display.
  *
- * @param tabNavigator The one of the main display.
- * @param onReselectLibrary The other tabs do what they do in Mihon when they are tapped a second time.
+ * @param place Whether the bar belongs here, see [TabBarRules.isUnderScreens].
  */
 @Composable
-internal fun CompanionTabs(tabNavigator: TabNavigator, onReselectLibrary: () -> Unit) {
+@OptIn(ExperimentalLayoutApi::class)
+internal fun WithTabs(place: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    // Below the keyboard the bar would only take room from a search
+    val tabs = CompanionBridge.tabNavigator.takeIf { place && !WindowInsets.isImeVisible }
+    Column(modifier) {
+        val bottom = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+        Box(Modifier.weight(1f).then(if (tabs != null) Modifier.consumeWindowInsets(bottom) else Modifier)) {
+            content()
+        }
+        if (tabs != null) CompanionTabs(tabs)
+    }
+}
+
+/** @param tabNavigator The one of the main display. */
+@Composable
+private fun CompanionTabs(tabNavigator: TabNavigator) {
     val scope = rememberCoroutineScope()
     val enabled = CompanionBridge.tabsEnabled
-    val hasKeys = remember { hasShoulderKeys() }
+    val hasKeys = rememberHasShoulderKeys()
+    val companion = LocalNavigator.currentOrThrow
     Surface(color = ShortNavigationBarDefaults.containerColor) {
         Row(
             modifier = Modifier
@@ -64,9 +86,14 @@ internal fun CompanionTabs(tabNavigator: TabNavigator, onReselectLibrary: () -> 
                     HomeScreen.TABS.forEach { tab ->
                         val selected = tabNavigator.current::class == tab::class
                         TabItem(tab, selected, enabled) {
+                            val covered = companion.canPop
+                            // The panel of the tab lies under the screens
+                            if (covered) companion.popUntilRoot()
                             when {
                                 !selected -> tabNavigator.current = tab
-                                tab is LibraryTab -> onReselectLibrary()
+                                covered -> Unit
+                                tab is LibraryTab -> CompanionBridge.libraryView = LibraryView.SETTINGS
+                                // As in Mihon
                                 else -> CompanionBridge.main?.let { scope.launch { tab.onReselect(it.navigator) } }
                             }
                         }
@@ -109,6 +136,9 @@ private fun KeyHint(key: String) {
         color = colors.onSurfaceVariant,
     )
 }
+
+@Composable
+internal fun rememberHasShoulderKeys(): Boolean = remember { hasShoulderKeys() }
 
 private fun hasShoulderKeys(): Boolean = InputDevice.getDeviceIds().any { id ->
     InputDevice.getDevice(id)?.hasKeys(KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1)?.all { it } == true

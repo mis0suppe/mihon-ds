@@ -4,18 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -28,10 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -64,29 +55,24 @@ object CompanionHomeScreen : Screen() {
 
     private fun readResolve(): Any = CompanionHomeScreen
 
-    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     override fun Content() {
-        val tabs = CompanionBridge.tabNavigator.takeIf { LocalWindowHalf.current == null }
+        val inPane = LocalWindowHalf.current != null
         val panel = CompanionBridge.panel
-        var libraryView by rememberSaveable { mutableStateOf(LibraryView.TITLES) }
-        LaunchedEffect(panel) { if (panel != CompanionPanel.LIBRARY) libraryView = LibraryView.TITLES }
-        // Below the keyboard the bar would only take room from the search
-        val hasTabs = tabs != null && !WindowInsets.isImeVisible
-        Column {
-            val bar = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
-            Box(Modifier.weight(1f).then(if (hasTabs) Modifier.consumeWindowInsets(bar) else Modifier)) {
-                Panel(panel, libraryView, onLibraryView = { libraryView = it })
-            }
-            if (hasTabs) CompanionTabs(tabs, onReselectLibrary = { libraryView = LibraryView.SETTINGS })
+        LaunchedEffect(panel, inPane) {
+            if (panel != CompanionPanel.LIBRARY || inPane) CompanionBridge.libraryView = LibraryView.TITLES
         }
+        WithTabs(!inPane && rememberHasShoulderKeys()) { Panel(panel) }
     }
 
     @Composable
-    private fun Panel(panel: CompanionPanel, libraryView: LibraryView, onLibraryView: (LibraryView) -> Unit) {
+    private fun Panel(panel: CompanionPanel) {
         when (panel) {
             CompanionPanel.LOGO -> Logo()
-            CompanionPanel.LIBRARY -> LibraryPanel(libraryView, onLibraryView)
+            CompanionPanel.LIBRARY -> LibraryPanel(
+                view = CompanionBridge.libraryView,
+                onView = { CompanionBridge.libraryView = it },
+            )
             CompanionPanel.UPDATES -> UpdatesPanel()
             CompanionPanel.HISTORY -> HistoryPanel()
             CompanionPanel.BROWSE -> BrowsePanel()

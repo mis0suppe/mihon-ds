@@ -15,6 +15,13 @@ internal object TabBarRules {
     fun leavesMain(target: CompanionPlace?, companion: CompanionPlace?, companionVisible: Boolean): Boolean =
         target is CompanionPlace.OnDisplay && companion == target && companionVisible
 
+    /**
+     * Whether the bar on the companion also stays under the screens that are open there. With L and R they get the whole
+     * display. Without the keys, changing the tab would take a step back first.
+     */
+    fun isUnderScreens(companion: CompanionPlace, hasShoulderKeys: Boolean): Boolean =
+        companion is CompanionPlace.OnDisplay && !hasShoulderKeys
+
     /** The tab that L or R leads to, null for any other key. At the ends it stays the same. */
     fun tabAfter(keyCode: Int, selected: Int, count: Int): Int? = when (keyCode) {
         KeyEvent.KEYCODE_BUTTON_L1 -> selected - 1

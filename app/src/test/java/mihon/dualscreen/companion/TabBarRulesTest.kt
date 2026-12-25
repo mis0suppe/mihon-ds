@@ -50,6 +50,13 @@ class TabBarRulesTest {
         leaves(target = second, companion = CompanionPlace.Pane) shouldBe false
     }
 
+    @Test
+    fun `it stays under the open screens only where no key can change the tab`() {
+        TabBarRules.isUnderScreens(second, hasShoulderKeys = false) shouldBe true
+        TabBarRules.isUnderScreens(second, hasShoulderKeys = true) shouldBe false
+        TabBarRules.isUnderScreens(CompanionPlace.Pane, hasShoulderKeys = false) shouldBe false
+    }
+
     private fun tabAfter(keyCode: Int, selected: Int) = TabBarRules.tabAfter(keyCode, selected, count = 5)
 
     @Test

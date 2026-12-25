@@ -84,7 +84,7 @@ object HomeScreen : Screen() {
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 val tabletUi = isTabletUi()
                 val navigationSuiteType = when {
-                    CompanionBridge.hasTabBar() -> NavigationSuiteType.None
+                    CompanionBridge.hasControls() -> NavigationSuiteType.None
                     tabletUi -> NavigationSuiteType.NavigationRail
                     else -> NavigationSuiteType.NavigationBar
                 }

@@ -130,6 +130,9 @@ object CompanionBridge {
     internal var tabNavigator by mutableStateOf<TabNavigator?>(null)
         private set
 
+    /** What the library panel shows. Here, because the tab bar can be outside of the panel. */
+    internal var libraryView by mutableStateOf(LibraryView.TITLES)
+
     /** False while titles are selected. Mihon has no tab bar then, and the one on the companion does not react. */
     internal var tabsEnabled by mutableStateOf(true)
         private set
@@ -171,9 +174,9 @@ object CompanionBridge {
         }
     }
 
-    /** Hook for [HomeScreen], which leaves out its tab bar while the companion has it. */
+    /** Hook for the main display, which leaves out the tab bar and other controls while the companion has them. */
     @Composable
-    fun hasTabBar(): Boolean {
+    fun hasControls(): Boolean {
         val companion = companion
         val state = companion?.lifecycle?.currentStateFlow?.collectAsState()?.value
         return TabBarRules.leavesMain(
