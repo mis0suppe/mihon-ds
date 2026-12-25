@@ -45,7 +45,7 @@ Made for dual-screen handhelds, foldables and tablets.
 <p align="center"><img src="./.github/assets/readme/tablet.webp" alt="Tablets" width="640"></p>
 <p align="center"><b>Tablets</b><br>Two halves and two pages in landscape too. Switch them on in the settings.</p>
 
-<sub>Manga shown: "Give My Regards to Black Jack" by SHUHO SATO, used under the [terms of the rights holder](https://densho810.com/free/). These pictures are not covered by the license of this repository. The screens were recorded on emulators, with sample data and animated transitions.</sub>
+<sub>Manga shown: "Give My Regards to Black Jack" by SHUHO SATO, used under the [terms of the rights holder](https://densho810.com/free/). These pictures are not covered by the license of this repository.</sub>
 
 ## Get started
 
@@ -143,7 +143,7 @@ Everything else comes from Mihon. Its [website](https://mihon.app) has the guide
 </tr>
 </table>
 
-These are the devices the fork is made for. So far I have only tested 0.21.3-ds.1 on emulators with Android 12L and 16. Android 8 to 10 are untested, and I did not run it on Android 11, 12 or 13 to 15 either. If something is broken on your device, please [open an issue](https://github.com/mis0suppe/mihon-ds/issues).
+These are the devices the fork is made for. If something is broken on your device, please [open an issue](https://github.com/mis0suppe/mihon-ds/issues).
 
 ## Using it next to Mihon
 
