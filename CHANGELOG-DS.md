@@ -18,7 +18,7 @@ The fork was rebuilt on Mihon 0.21.3. The last nightly, 0.1.6, was based on Miho
 - Position of the second display: Auto, Below, Above, Left or Right
 - The app in two halves on an unfolded device, and optionally in wide windows
 - Guided reading with a map of the panels in the second half of the window
-- Reader controls on the second display: chapters, reading mode, dimming the display
+- A list of the chapters and a button that dims the display, in the reader controls on the second display
 
 New if you come from a release (0.1.0 or 0.1.1), known from the nightlies:
 - Two pages side by side on foldables
@@ -36,7 +36,8 @@ New if you come from a release (0.1.0 or 0.1.1), known from the nightlies:
 
 ### Removed
 - "Always show Companion Dashboard". The panels of the tabs replace the dashboard
-- The switches that turned two pages on and off automatically. The app no longer changes your setting
+- The two switches that turned two pages off automatically. "On a fold or hinge" stays, and the app no longer changes your settings
+- Firebase Analytics and Crashlytics. The builds of 0.1.x contained them, the released builds no longer do
 
 ### Fixed
 - Two pages side by side no longer switch themselves off ([#17](https://github.com/mis0suppe/mihon-ds/issues/17))
@@ -56,7 +57,6 @@ New if you come from a release (0.1.0 or 0.1.1), known from the nightlies:
 - Not tested: Android 8 to 10 (API 26 to 29). Android 11, 12 and 13 to 15 (API 30, 31 and 33 to 35) were not run either
 
 ### Other
-- Released builds contain no telemetry
 - The donation request of Mihon's developer is not shown, because it does not speak for this fork. You can still support Mihon under More → Support Us
 - The model that finds the panels is by Leandro Narosky, trained on the Manga109-s dataset, and licensed under AGPL-3.0
 
