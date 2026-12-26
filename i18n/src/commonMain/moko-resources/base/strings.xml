@@ -686,6 +686,7 @@
     <string name="downloads_panel_cancel_selected">Cancel %1$d</string>
     <string name="downloads_panel_cancel_all">Cancel all %1$d</string>
     <string name="downloads_panel_clear_selection">Clear selection</string>
+    <string name="title_panel_info">Info</string>
     <string name="pref_auto_sync_progress_from_trackers">Sync progress from trackers</string>
     <string name="pref_auto_sync_progress_from_trackers_summary">When opening or refreshing a manga, or manually updating the library, fetch tracker progress and mark matching local chapters as read.</string>
     <string name="services">Trackers</string>

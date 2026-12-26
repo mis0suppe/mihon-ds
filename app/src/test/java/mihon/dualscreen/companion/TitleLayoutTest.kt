@@ -86,6 +86,12 @@ class TitleLayoutTest {
     }
 
     @Test
+    fun `a small phone has room for the label of the button`() {
+        TitleLayout.of(360, 560, fontScale = 1f).stacksButtons shouldBe true
+        TitleLayout.of(411, 335, fontScale = 1f).stacksButtons shouldBe false
+    }
+
+    @Test
     fun `large text takes a line from the title where there is no room`() {
         TitleLayout.of(400, 820, fontScale = 1f).titleLines shouldBe 2
         TitleLayout.of(400, 820, fontScale = 1.3f).titleLines shouldBe 1

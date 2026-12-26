@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -15,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -151,6 +153,9 @@ private suspend fun Navigator.openLeftBehind(place: CompanionPlace?) {
     if (screens.isNotEmpty()) push(screens)
 }
 
+/** Whether a screen is shown by the companion. The same screen can move to the main display while it is open. */
+internal val LocalOnCompanion = staticCompositionLocalOf { false }
+
 /** The companion's own stack over its panel. */
 @Composable
 internal fun CompanionNavigatorHost(place: CompanionPlace, modifier: Modifier = Modifier) {
@@ -188,8 +193,10 @@ internal fun CompanionNavigatorHost(place: CompanionPlace, modifier: Modifier = 
 
         if (place is CompanionPlace.OnDisplay) TabKeys()
         Surface(modifier.fillMaxSize()) {
-            WithTabs(TabBarRules.isUnderScreens(place, rememberHasShoulderKeys())) {
-                NavigatorContent(host = self, shown = CompanionRouting.shownOnCompanion(navigator.items))
+            CompositionLocalProvider(LocalOnCompanion provides true) {
+                WithTabs(TabBarRules.isUnderScreens(place, rememberHasShoulderKeys())) {
+                    NavigatorContent(host = self, shown = CompanionRouting.shownOnCompanion(navigator.items))
+                }
             }
         }
     }

@@ -39,9 +39,12 @@ internal data class TitleLayout(
         private const val SIDE = 152
         private const val LOW_COVER = 140
 
+        /** From here on a header has room for two rows of buttons. */
+        private const val HIGH = 520
+
         /** One line of the title in the header, and one of the author. */
-        private const val TITLE_LINE = 24
-        private const val AUTHOR_LINE = 18
+        private const val TITLE_LINE = 23
+        private const val AUTHOR_LINE = 17
 
         fun of(width: Int, height: Int, fontScale: Float): TitleLayout {
             val edge = if (width < NARROW) 14 else 20
@@ -61,8 +64,11 @@ internal data class TitleLayout(
         }
 
         private fun TitleLayout.header(height: Int, fontScale: Float): TitleLayout {
-            val cover = (height * 0.24f).toInt().coerceIn(BACK + GAP + PRIMARY, 180)
-            val stacks = cover >= BACK + PRIMARY + BUTTON + 2 * GAP
+            // On a phone too, all buttons in one row would leave no room for the label of the first
+            val stacked = BACK + PRIMARY + BUTTON + 2 * GAP
+            val least = if (height >= HIGH) stacked else BACK + GAP + PRIMARY
+            val cover = (height * 0.24f).toInt().coerceIn(least, 180)
+            val stacks = cover >= stacked
             val text = cover - PRIMARY - GAP - if (stacks) BUTTON + GAP else 0
             val twoLines = (2 * TITLE_LINE + AUTHOR_LINE) * fontScale
             return copy(
