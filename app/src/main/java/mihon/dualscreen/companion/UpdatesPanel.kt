@@ -613,6 +613,7 @@ private fun QueuedButton(download: Download, viewModel: DownloadsViewModel, onQu
 
 /**
  * @param progress Null for a failed download.
+ * @param cover Fills the ring. The [icon] then only lies over it while nothing [waits].
  * @param waits Whether the ring turns until there is some progress. Standing still it would look paused.
  */
 @Composable
@@ -620,6 +621,7 @@ internal fun RingButton(
     icon: ImageVector,
     label: String,
     progress: Int?,
+    cover: Any? = null,
     waits: Boolean = false,
     onClick: () -> Unit,
 ) {
@@ -632,6 +634,15 @@ internal fun RingButton(
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
+        val showsCover = cover != null && progress != null
+        if (showsCover) {
+            MangaCover.Square(
+                data = cover,
+                modifier = Modifier.fillMaxSize().padding(5.dp).alpha(if (waits) 1f else 0.4f),
+                contentDescription = label,
+                shape = CircleShape,
+            )
+        }
         if (progress == 0 && waits) {
             CircularProgressIndicator(Modifier.fillMaxSize(), trackColor = colors.surfaceContainerHighest)
         } else if (progress != null) {
@@ -641,7 +652,9 @@ internal fun RingButton(
                 trackColor = colors.surfaceContainerHighest,
             )
         }
-        Icon(icon, label, tint = if (progress == null) colors.onErrorContainer else colors.onSecondaryContainer)
+        if (!showsCover || !waits) {
+            Icon(icon, label, tint = if (progress == null) colors.onErrorContainer else colors.onSecondaryContainer)
+        }
     }
 }
 

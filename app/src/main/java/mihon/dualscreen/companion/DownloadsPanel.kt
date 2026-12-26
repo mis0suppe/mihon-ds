@@ -107,6 +107,7 @@ private fun DownloadRing(viewModel: DownloadsViewModel, onClick: () -> Unit, onE
             icon = MaterialSymbols.Rounded.Download,
             label = stringResource(MR.strings.label_download_queue),
             progress = progress.takeIf { failed.isEmpty() },
+            cover = download.manga,
             waits = running,
             onClick = onClick,
         )
