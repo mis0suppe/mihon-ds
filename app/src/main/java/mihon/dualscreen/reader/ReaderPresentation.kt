@@ -1,8 +1,11 @@
 package mihon.dualscreen.reader
 
 import android.app.Presentation
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.view.ContextThemeWrapper
 import android.view.Display
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -81,7 +84,7 @@ private class ReaderPresentationWindow(
     // Back that the panel does not use itself belongs to the reader
     override val onBackPressedDispatcher = OnBackPressedDispatcher { activity.onBackPressedDispatcher.onBackPressed() }
 
-    private val composeView = ComposeView(context).apply {
+    private val composeView = ComposeView(context.withLocalesOf(activity)).apply {
         setTag(androidx.compose.ui.R.id.compose_view_saveable_id_tag, "ReaderPresentation")
         setParentCompositionContext(parent)
         setContent(content)
@@ -142,4 +145,14 @@ internal fun ReaderViewModel.closeDialogOnBack(): Boolean {
     // Back does not close this one on the main display either
     if (dialog != ReaderViewModel.Dialog.Loading) closeDialog()
     return true
+}
+
+/** Before Android 13 the language chosen in the app only reaches activities, a window for another display loses it. */
+private fun Context.withLocalesOf(other: Context): Context {
+    val override = Configuration().apply {
+        // Not set, so that the font size stays the one of the system
+        fontScale = 0f
+        setLocales(other.resources.configuration.locales)
+    }
+    return ContextThemeWrapper(this, theme).apply { applyOverrideConfiguration(override) }
 }
