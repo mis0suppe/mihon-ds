@@ -92,6 +92,39 @@ internal object FilterParts {
         return singles(filters).count { it.state != it.neutral() }
     }
 
+    /**
+     * For a list on the main display, which loads more titles with its filters while the panel already changes them.
+     *
+     * @return False if the filters are not the same ones, then nothing is copied.
+     */
+    fun copyStates(from: List<Filter<*>>, to: List<Filter<*>>): Boolean {
+        val pairs = singles(from).zip(singles(to))
+        val same = pairs.size == singles(from).size && pairs.size == singles(to).size &&
+            pairs.all { (source, target) -> source.name == target.name && target.accepts(source.state) }
+        if (same) pairs.forEach { (source, target) -> target.take(source.state) }
+        return same
+    }
+
+    private fun Filter<*>.accepts(state: Any?): Boolean = when (this) {
+        is Filter.CheckBox -> state is Boolean
+        is Filter.TriState -> state is Int
+        is Filter.Text -> state is String
+        is Filter.Select<*> -> state is Int && (state == 0 || state in values.indices)
+        is Filter.Sort -> state == null || (state is Filter.Sort.Selection && state.index in values.indices)
+        else -> false
+    }
+
+    private fun Filter<*>.take(state: Any?) {
+        when (this) {
+            is Filter.CheckBox -> this.state = state as Boolean
+            is Filter.TriState -> this.state = state as Int
+            is Filter.Text -> this.state = state as String
+            is Filter.Select<*> -> this.state = state as Int
+            is Filter.Sort -> this.state = state as Filter.Sort.Selection?
+            else -> Unit
+        }
+    }
+
     private fun singles(filters: List<Filter<*>>): List<Filter<*>> = filters.flatMap {
         when (it) {
             is Filter.Header, is Filter.Separator -> emptyList()

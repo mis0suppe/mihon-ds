@@ -103,4 +103,38 @@ class FilterPartsTest {
         order.state = Filter.Sort.Selection(0, ascending = true)
         FilterParts.chosen(listOf(order, Tri("Drama")), start) shouldBe 1
     }
+
+    @Test
+    fun `a copy keeps its choices when the original changes`() {
+        fun filters() = listOf(
+            Choice("Status", "All", "Ongoing"),
+            Group("Genre", Tri("Drama"), Check("Color")),
+            Order("Sort", "Name", "Date"),
+            Field("Author"),
+        )
+        val shown = filters()
+        (shown[0] as Choice).state = 1
+        ((shown[1] as Group).state[0] as Tri).state = Filter.TriState.STATE_EXCLUDE
+        (shown[2] as Order).state = Filter.Sort.Selection(1, ascending = false)
+        (shown[3] as Field).state = "Ada"
+        val applied = filters()
+        FilterParts.copyStates(from = shown, to = applied) shouldBe true
+        val chosen = FilterParts.states(shown)
+        FilterParts.states(applied) shouldBe chosen
+
+        (shown[0] as Choice).state = 0
+        ((shown[1] as Group).state[1] as Check).state = true
+        FilterParts.states(applied) shouldBe chosen
+    }
+
+    @Test
+    fun `nothing is copied to other filters`() {
+        val other = listOf(Tri("Comedy"), Tri("Drama"))
+        FilterParts.copyStates(listOf(Tri("Drama", Filter.TriState.STATE_INCLUDE)), other) shouldBe false
+        FilterParts.states(other).map { it.second } shouldBe listOf(0, 0)
+        val fewer = Choice("Genre", "All")
+        val more = Choice("Genre", "All", "Drama").apply { state = 1 }
+        FilterParts.copyStates(listOf(more), listOf(fewer)) shouldBe false
+        fewer.state shouldBe 0
+    }
 }
