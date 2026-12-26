@@ -10,6 +10,7 @@ package mihon.dualscreen.companion
  * @property showsBar Whether the line with the numbers of the month has room. Its button moves to the name of the month.
  * @property details The height of the chosen day or title.
  * @property dayCover The height of the first cover of a day.
+ * @property dayTitleLines How many lines the first title of a day may have.
  * @property largeDayCover Whether a title that is alone on its day has room for a large one.
  * @property shortLabels Whether a button only has room for the number of a chapter.
  * @property trailCover The height of the cover of a chosen title.
@@ -29,6 +30,7 @@ internal data class HistoryLayout(
     val showsBar: Boolean,
     val details: Int,
     val dayCover: Int,
+    val dayTitleLines: Int,
     val largeDayCover: Boolean,
     val shortLabels: Boolean,
     val trailCover: Int,
@@ -55,6 +57,8 @@ internal data class HistoryLayout(
         private const val LOW = 330
 
         private const val LEAST_GRID = 150
+
+        /** Half of it is text that grows with the font. */
         private const val LEAST_DETAILS = 200
 
         fun of(width: Int, height: Int, fontScale: Float): HistoryLayout {
@@ -78,6 +82,7 @@ internal data class HistoryLayout(
                 showsBar = !low,
                 details = 0,
                 dayCover = 0,
+                dayTitleLines = 0,
                 largeDayCover = false,
                 shortLabels = false,
                 trailCover = 0,
@@ -85,17 +90,18 @@ internal data class HistoryLayout(
                 podiumBeside = width >= PODIUM_AND_TIME * fontScale,
             )
             val room = height - base.calendarHeight
+            val leastDetails = (LEAST_DETAILS * (1 + fontScale) / 2).toInt()
             val grid = if (sideBySide) {
                 room
             } else {
                 // Days as high as covers, as long as the titles below have room
                 val wanted = if (width >= WIDE) 400 else 330
-                (room - LEAST_DETAILS - BOTTOM).coerceIn(LEAST_GRID, wanted)
+                (room - leastDetails - BOTTOM).coerceIn(LEAST_GRID, wanted)
             }
             val details = if (sideBySide) {
                 height - base.top - BOTTOM
             } else {
-                (room - grid - BOTTOM).coerceAtLeast(LEAST_DETAILS)
+                (room - grid - BOTTOM).coerceAtLeast(leastDetails)
             }
             // Next to the header, the button, the gaps, and the text that grows with the font
             val text = if (sideBySide) (75 * fontScale).toInt() else 0
@@ -103,6 +109,7 @@ internal data class HistoryLayout(
                 grid = grid,
                 details = details,
                 dayCover = if (base.detailsWidth < 170 * fontScale || details < 230) 64 else 88,
+                dayTitleLines = if (details < 90 + 125 * fontScale) 2 else 3,
                 largeDayCover = sideBySide && details >= 295 + 75 * fontScale,
                 shortLabels = base.detailsWidth < 155 * fontScale - 10,
                 trailCover = (details - 40 - 48 - 30 - text).coerceIn(56, 165),

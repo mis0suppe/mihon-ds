@@ -21,7 +21,7 @@ class HistoryLayoutTest {
                     if (layout.sideBySide) {
                         layout.calendarWidth + layout.gap + layout.detailsWidth + 2 * layout.edge shouldBe width
                     } else {
-                        layout.height shouldBeLessThanOrEqual maxOf(height, layout.calendarHeight + 220)
+                        layout.height shouldBeLessThanOrEqual maxOf(height, layout.calendarHeight + 245)
                     }
                 }
             }
@@ -63,6 +63,19 @@ class HistoryLayoutTest {
         display(537, 404, fontScale = 1.3f).largeDayCover shouldBe false
         // Header, cover, button and gaps
         display(360, 576).run { details shouldBeGreaterThanOrEqual 45 + dayCover + 78 }
+    }
+
+    @Test
+    fun `a long title does not push the button of the day out of sight`() {
+        for ((width, height) in listOf(426 to 256, 640 to 296, 411 to 347, 360 to 576, 537 to 404)) {
+            for (fontScale in listOf(1f, 1.3f)) {
+                val layout = display(width, height, fontScale)
+                // The day with the number of chapters, a title with its chapters, the button and the gaps
+                val header = 40 * fontScale + 8
+                val text = (20 * layout.dayTitleLines + 16) * fontScale + 4
+                (layout.details - header - maxOf(text, layout.dayCover.toFloat()) - 78) shouldBeGreaterThanOrEqual 0f
+            }
+        }
     }
 
     @Test

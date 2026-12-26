@@ -539,7 +539,7 @@ private fun FirstTitle(
             Column(modifier) {
                 Text(
                     text = title.title,
-                    maxLines = 3,
+                    maxLines = layout.dayTitleLines,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleSmall,
                 )
