@@ -21,7 +21,27 @@ Made for dual-screen handhelds, foldables and tablets.
 ## Two displays
 
 <p align="center"><img src="./.github/assets/readme/panels.webp" alt="Every tab has its own panel" width="640"></p>
-<p align="center"><b>Every tab has its own panel</b><br>Filters and categories, manga details or your reading statistics on the second display, while the app stays on the first.</p>
+<p align="center"><b>Every tab has its own panel</b><br>Your last title, the new chapters of the week, a calendar of what you read or your statistics on the second display, while the app stays on the first. Tap a manga and its page opens there, with all chapters.</p>
+
+<details>
+<summary><b>What the panels show</b></summary>
+<table>
+<tr></tr>
+<tr>
+<td width="2000">
+
+- **Library:** go on with the title you read last, or pick a recent one, one of a category or a random one. Search and filters are here too.
+- **Updates:** a week with the chapters that came out and the titles that are expected, and your next chapter of each of them.
+- **History:** a calendar with the covers of what you read. It also opens your statistics.
+- **Browse:** search, your sources, your genres and the extensions.
+- **More:** your statistics, and the download queue while there is one. It is grouped by title, and you can cancel single chapters or all of a title.
+
+The tab bar is on the second display too. L and R change the tab.
+
+</td>
+</tr>
+</table>
+</details>
 
 <p align="center"><img src="./.github/assets/readme/book.webp" alt="Turn it, and it is a book" width="640"></p>
 <p align="center"><b>Turn it, and it is a book</b><br>Hold the device sideways: the app on the left, its panel on the right. In the reader you see two pages and turn both at once.</p>
