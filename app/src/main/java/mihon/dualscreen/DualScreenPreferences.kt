@@ -45,6 +45,12 @@ class DualScreenPreferences(
         false,
     )
 
+    /** Whether the downloads in the panels are only a ring. */
+    val downloadsCollapsed: Preference<Boolean> = preferenceStore.getBoolean(
+        Preference.appStateKey("companion_downloads_collapsed"),
+        false,
+    )
+
     val halvesOnFold: Preference<Boolean> = preferenceStore.getBoolean("two_halves_on_fold", true)
 
     /** Off, because upstream has a layout of its own for tablets. */

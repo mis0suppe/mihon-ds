@@ -123,8 +123,10 @@ internal fun UpdatesPanel() {
     BackHandler(enabled = view == UpdatesView.SETTINGS) { view = UpdatesView.WEEK }
     val queue by downloads.queue.collectAsStateWithLifecycle()
     // Not by what the panel shows, or the list above would move with every page
-    DisposableEffect(queue.isEmpty()) {
-        CompanionBridge.showsLastUpdate = queue.isEmpty()
+    val collapsed by downloads.collapsed.collectAsState()
+    val showsLastUpdate = queue.isEmpty() || collapsed
+    DisposableEffect(showsLastUpdate) {
+        CompanionBridge.showsLastUpdate = showsLastUpdate
         onDispose { CompanionBridge.showsLastUpdate = false }
     }
 
@@ -175,6 +177,7 @@ private fun UpdatesWeekPage(
 ) {
     val inPane = LocalWindowHalf.current != null
     val queue by downloads.queue.collectAsStateWithLifecycle()
+    val collapsed by downloads.collapsed.collectAsState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth
         val layout =
@@ -202,9 +205,10 @@ private fun UpdatesWeekPage(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (queue.isNotEmpty()) {
-                        DownloadBar(downloads, { onView(UpdatesView.QUEUE) }, Modifier.weight(1f).fillMaxHeight())
-                    } else {
-                        LastUpdate(main?.lastUpdated, Modifier.weight(1f))
+                        Downloads(downloads, { onView(UpdatesView.QUEUE) }, Modifier.weight(1f).fillMaxHeight())
+                    }
+                    if (queue.isEmpty() || collapsed) {
+                        LastUpdate(main?.lastUpdated.takeUnless { inPane }, Modifier.weight(1f))
                     }
                     if (!inPane) {
                         val scope = rememberCoroutineScope()
@@ -609,7 +613,7 @@ private fun QueuedButton(download: Download, viewModel: DownloadsViewModel, onQu
 
 /** @param progress Null for a failed download. */
 @Composable
-private fun RingButton(icon: ImageVector, label: String, progress: Int?, onClick: () -> Unit) {
+internal fun RingButton(icon: ImageVector, label: String, progress: Int?, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier

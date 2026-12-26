@@ -35,11 +35,18 @@ class DownloadsViewModelTest {
         every { isDownloaderRunning } returns flowOf(running)
     }
 
+    private fun viewModel(manager: DownloadManager) = DownloadsViewModel(
+        downloadManager = manager,
+        context = mockk(relaxed = true),
+        preferences = mockk(relaxed = true),
+        dualScreenPreferences = mockk(relaxed = true),
+    )
+
     @Test
     fun `a failed download stays one when the queue cannot start again`() {
         val manager = manager(running = false)
 
-        DownloadsViewModel(manager, mockk(relaxed = true), mockk(relaxed = true)).retry(listOf(failed))
+        viewModel(manager).retry(listOf(failed))
 
         // Queued anew it would wait without a word about what is wrong
         coVerify(exactly = 0) { manager.cancelQueuedDownloads(any()) }
@@ -50,7 +57,7 @@ class DownloadsViewModelTest {
     fun `a failed download is queued again while others are loading`() {
         val manager = manager(running = true)
 
-        DownloadsViewModel(manager, mockk(relaxed = true), mockk(relaxed = true)).retry(listOf(failed))
+        viewModel(manager).retry(listOf(failed))
 
         coVerify {
             manager.cancelQueuedDownloads(listOf(failed))

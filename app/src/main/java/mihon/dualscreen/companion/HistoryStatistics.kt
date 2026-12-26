@@ -86,6 +86,7 @@ import kotlin.time.Duration.Companion.seconds
  * @param onBack Null where the statistics are the panel itself.
  * @param scrollState Of everything above the [downloads].
  * @param downloads Stay in sight below the numbers, null while nothing is in the queue.
+ * @param downloadsFloat Whether they are small enough to lie over the numbers in a corner.
  * @param queued How many downloads are left. The number of downloaded chapters changes with it.
  */
 @Composable
@@ -95,6 +96,7 @@ internal fun HistoryStatistics(
     onBack: (() -> Unit)? = null,
     scrollState: ScrollState = rememberScrollState(),
     queued: Int = 0,
+    downloadsFloat: Boolean = false,
     downloads: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val stats = metroViewModel<StatsViewModel>()
@@ -116,13 +118,16 @@ internal fun HistoryStatistics(
             val layout =
                 HistoryLayout.of(maxWidth.value.toInt(), maxHeight.value.toInt(), LocalDensity.current.fontScale)
             val podiumHeight = maxHeight * 0.4f
+            val hasStrip = downloads != null && !downloadsFloat
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(if (downloads == null) Modifier else Modifier.padding(bottom = layout.downloadStrip.dp))
+                    .padding(bottom = if (hasStrip) layout.downloadStrip.dp else 0.dp)
                     .navigationBarsPadding()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = layout.edge.dp, vertical = layout.top.dp),
+                    .padding(horizontal = layout.edge.dp, vertical = layout.top.dp)
+                    // The last numbers can be scrolled out from under them
+                    .padding(bottom = if (downloads != null && downloadsFloat) layout.downloadStrip.dp else 0.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
@@ -165,9 +170,14 @@ internal fun HistoryStatistics(
             if (downloads != null) {
                 Box(
                     Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.background)
+                        .align(Alignment.BottomStart)
+                        .then(
+                            if (downloadsFloat) {
+                                Modifier
+                            } else {
+                                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+                            },
+                        )
                         .navigationBarsPadding()
                         .padding(horizontal = layout.edge.dp, vertical = layout.downloadBarGap.dp),
                 ) {

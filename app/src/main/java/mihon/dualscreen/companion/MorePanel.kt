@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import tachiyomi.presentation.core.util.collectAsState
 
 enum class MoreView { STATISTICS, QUEUE }
 
@@ -23,6 +24,7 @@ internal fun MorePanel(view: MoreView, onView: (MoreView) -> Unit) {
     val history = metroViewModel<HistoryPanelViewModel>()
     val downloads = metroViewModel<DownloadsViewModel>()
     val queue by downloads.queue.collectAsStateWithLifecycle()
+    val collapsed by downloads.collapsed.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     val scrollState = rememberScrollState()
 
@@ -38,10 +40,11 @@ internal fun MorePanel(view: MoreView, onView: (MoreView) -> Unit) {
                 onTitle = CompanionBridge::showTitleInHistory,
                 scrollState = scrollState,
                 queued = queue.size,
+                downloadsFloat = collapsed,
                 downloads = if (queue.isEmpty()) {
                     null
                 } else {
-                    { modifier -> DownloadBar(downloads, { onView(MoreView.QUEUE) }, modifier) }
+                    { modifier -> Downloads(downloads, { onView(MoreView.QUEUE) }, modifier) }
                 },
             )
             MoreView.QUEUE -> {

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import mihon.dualscreen.DualScreenPreferences
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.manga.model.Manga
@@ -30,10 +31,13 @@ class DownloadsViewModel(
     private val downloadManager: DownloadManager,
     context: Context,
     preferences: DownloadPreferences,
+    dualScreenPreferences: DualScreenPreferences,
 ) : ViewModel() {
 
     val queue = downloadManager.queueState
     val running = downloadManager.isDownloaderRunning
+
+    val collapsed = dualScreenPreferences.downloadsCollapsed
 
     /** Read it anew with every status: a pause sets it before it stops the running download. */
     val isPaused get() = downloadManager.isDownloaderPaused

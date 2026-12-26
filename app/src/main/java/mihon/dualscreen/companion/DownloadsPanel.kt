@@ -3,6 +3,9 @@ package mihon.dualscreen.companion
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,12 +18,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
@@ -34,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,7 +50,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -59,6 +68,8 @@ import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
 import mihon.icons.materialsymbols.automirroredrounded.Sort
+import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.KeyboardArrowLeft
 import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
 import mihon.icons.materialsymbols.roundedfilled.Pause
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
@@ -68,10 +79,71 @@ import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
+
+/** A [DownloadBar], or only a [DownloadRing] once the user has made it small. */
+@Composable
+internal fun Downloads(viewModel: DownloadsViewModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val collapsed by viewModel.collapsed.collectAsState()
+    if (collapsed) {
+        DownloadRing(viewModel, onClick, onExpand = { viewModel.collapsed.set(false) })
+    } else {
+        DownloadBar(viewModel, onClick, onCollapse = { viewModel.collapsed.set(true) }, modifier)
+    }
+}
+
+@Composable
+private fun DownloadRing(viewModel: DownloadsViewModel, onClick: () -> Unit, onExpand: () -> Unit) {
+    val queue by viewModel.queue.collectAsStateWithLifecycle()
+    val download = queue.firstOrNull { it.status == Download.State.DOWNLOADING } ?: queue.firstOrNull() ?: return
+    val progress by download.progressFlow.collectAsStateWithLifecycle(download.progress)
+    val failed = failedDownloads(queue, viewModel.isPaused)
+    Row(
+        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).padding(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RingButton(
+            icon = MaterialSymbols.Rounded.Download,
+            label = stringResource(MR.strings.label_download_queue),
+            progress = progress.takeIf { failed.isEmpty() },
+            onClick = onClick,
+        )
+        SizeButton(MaterialSymbols.Rounded.KeyboardArrowRight, stringResource(MR.strings.manga_info_expand), onExpand)
+    }
+}
+
+/** Narrower than the other buttons, to leave the bar its text. */
+@Composable
+private fun SizeButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.size(36.dp, 44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, label, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Calls [onSwipe] at the end of a swipe to the left. */
+@Composable
+private fun Modifier.onSwipeLeft(onSwipe: () -> Unit): Modifier {
+    val least = with(LocalDensity.current) { 48.dp.toPx() }
+    var moved by remember { mutableFloatStateOf(0f) }
+    return draggable(
+        state = rememberDraggableState { moved += it },
+        orientation = Orientation.Horizontal,
+        onDragStarted = { moved = 0f },
+        onDragStopped = { if (moved < -least) onSwipe() },
+    )
+}
 
 /** The download that runs, and the way to the whole queue. */
 @Composable
-internal fun DownloadBar(viewModel: DownloadsViewModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun DownloadBar(
+    viewModel: DownloadsViewModel,
+    onClick: () -> Unit,
+    onCollapse: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val queue by viewModel.queue.collectAsStateWithLifecycle()
     val running by viewModel.running.collectAsStateWithLifecycle(false)
     val download = queue.firstOrNull { it.status == Download.State.DOWNLOADING } ?: queue.firstOrNull() ?: return
@@ -87,12 +159,20 @@ internal fun DownloadBar(viewModel: DownloadsViewModel, onClick: () -> Unit, mod
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClickLabel = stringResource(MR.strings.label_download_queue), onClick = onClick)
-            .padding(start = 10.dp, end = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .onSwipeLeft(onCollapse)
+            .padding(end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        SizeButton(
+            icon = MaterialSymbols.Rounded.KeyboardArrowLeft,
+            label = stringResource(MR.strings.manga_info_collapse),
+            onClick = onCollapse,
+        )
         MangaCover.Book(download.manga, Modifier.fillMaxHeight().padding(vertical = 6.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Text(
                 text = "${download.manga.title}, ${download.chapter.label()}",
                 maxLines = 1,
