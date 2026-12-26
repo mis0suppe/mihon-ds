@@ -1,5 +1,6 @@
 package mihon.dualscreen.companion
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,14 +9,19 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -54,6 +60,7 @@ import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.more.stats.StatsScreenState
 import eu.kanade.presentation.util.toDurationString
 import eu.kanade.tachiyomi.ui.stats.StatsViewModel
+import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
@@ -70,46 +77,66 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Every number of Mihon's statistics, with the titles read longest and the days of the week.
  *
  * @param onTitle Shows the days of a title.
+ * @param onBack Null where the statistics are the panel itself.
+ * @param scrollState Of everything above the [downloads].
+ * @param downloads Stay in sight below the numbers, null while nothing is in the queue.
+ * @param queued How many downloads are left. The number of downloaded chapters changes with it.
  */
 @Composable
-internal fun HistoryStatistics(viewModel: HistoryPanelViewModel, onBack: () -> Unit, onTitle: (Long) -> Unit) {
+internal fun HistoryStatistics(
+    viewModel: HistoryPanelViewModel,
+    onTitle: (Long) -> Unit,
+    onBack: (() -> Unit)? = null,
+    scrollState: ScrollState = rememberScrollState(),
+    queued: Int = 0,
+    downloads: (@Composable (Modifier) -> Unit)? = null,
+) {
     val stats = metroViewModel<StatsViewModel>()
     val state by stats.state.collectAsStateWithLifecycle()
     val times by viewModel.times.collectAsStateWithLifecycle()
     val titles by viewModel.titles.collectAsStateWithLifecycle()
     val duration by viewModel.totalDuration.collectAsStateWithLifecycle()
-    val podium = remember(times, titles) {
-        HistoryNumbers.podium(times.orEmpty()).mapNotNull { (id, time) -> titles[id]?.let { it to time } }
+    val podium = rememberPodium(times, titles)
+    LaunchedEffect(times, queued) {
+        // Not for every chapter of a fast source
+        if (stats.state.value is StatsScreenState.Success) delay(REFRESH_DELAY)
+        stats.refresh()
     }
-    LaunchedEffect(times) { stats.refresh() }
 
     Box(Modifier.fillMaxSize()) {
-        PanelBackdrop(podium.firstOrNull()?.first?.coverData ?: titles.values.lastOrNull()?.coverData)
-        BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
+        StatisticsBackdrop(viewModel)
+        val aboveBottom = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(aboveBottom)) {
             val layout =
                 HistoryLayout.of(maxWidth.value.toInt(), maxHeight.value.toInt(), LocalDensity.current.fontScale)
             val podiumHeight = maxHeight * 0.4f
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .then(if (downloads == null) Modifier else Modifier.padding(bottom = layout.downloadStrip.dp))
+                    .navigationBarsPadding()
+                    .verticalScroll(scrollState)
                     .padding(horizontal = layout.edge.dp, vertical = layout.top.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
+                    modifier = Modifier.heightIn(min = 44.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RoundButton(
-                        icon = MaterialSymbols.AutoMirroredRounded.ArrowBack,
-                        label = stringResource(MR.strings.action_bar_up_description),
-                        onClick = onBack,
-                    )
+                    if (onBack != null) {
+                        RoundButton(
+                            icon = MaterialSymbols.AutoMirroredRounded.ArrowBack,
+                            label = stringResource(MR.strings.action_bar_up_description),
+                            onClick = onBack,
+                        )
+                    }
                     Text(stringResource(MR.strings.label_stats), style = MaterialTheme.typography.titleMedium)
                 }
                 val time = @Composable { modifier: Modifier ->
@@ -135,8 +162,37 @@ internal fun HistoryStatistics(viewModel: HistoryPanelViewModel, onBack: () -> U
                 if (!times.isNullOrEmpty()) Weekdays(times.orEmpty())
                 (state as? StatsScreenState.Success)?.let { Numbers(it) }
             }
+            if (downloads != null) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.background)
+                        .navigationBarsPadding()
+                        .padding(horizontal = layout.edge.dp, vertical = layout.downloadBarGap.dp),
+                ) {
+                    downloads(Modifier.fillMaxWidth().height(layout.downloadBar.dp))
+                }
+            }
         }
     }
+}
+
+private val REFRESH_DELAY = 1.seconds
+
+@Composable
+private fun rememberPodium(times: List<ReadingTime>?, titles: Map<Long, HistoryWithRelations>) =
+    remember(times, titles) {
+        HistoryNumbers.podium(times.orEmpty()).mapNotNull { (id, time) -> titles[id]?.let { it to time } }
+    }
+
+/** The title read longest, or else the one read last. */
+@Composable
+internal fun StatisticsBackdrop(viewModel: HistoryPanelViewModel) {
+    val times by viewModel.times.collectAsStateWithLifecycle()
+    val titles by viewModel.titles.collectAsStateWithLifecycle()
+    val longest = rememberPodium(times, titles).firstOrNull()?.first
+    PanelBackdrop(longest?.coverData ?: titles.values.lastOrNull()?.coverData)
 }
 
 @Composable

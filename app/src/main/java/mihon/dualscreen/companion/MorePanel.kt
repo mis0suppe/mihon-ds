@@ -1,55 +1,56 @@
 package mihon.dualscreen.companion
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.ViewModel
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.binding
-import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import eu.kanade.domain.base.BasePreferences
-import eu.kanade.tachiyomi.ui.setting.SettingsScreen
-import eu.kanade.tachiyomi.ui.stats.StatsScreen
-import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.collectAsState
 
-@Inject
-@ViewModelKey
-@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
-class MorePanelViewModel(preferences: BasePreferences) : ViewModel() {
+enum class MoreView { STATISTICS, QUEUE }
 
-    val incognitoMode = preferences.incognitoMode
-}
-
-/** Reading statistics and downloads, with the ways to more of both. */
+/** The statistics of the history panel, and the downloads while there are some. */
 @Composable
-internal fun MorePanel() {
-    val viewModel = metroViewModel<MorePanelViewModel>()
-    val incognito by viewModel.incognitoMode.collectAsState()
-    val navigator = LocalNavigator.currentOrThrow
+internal fun MorePanel(view: MoreView, onView: (MoreView) -> Unit) {
+    val history = metroViewModel<HistoryPanelViewModel>()
+    val downloads = metroViewModel<DownloadsViewModel>()
+    val queue by downloads.queue.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scrollState = rememberScrollState()
 
-    PanelHalves(
-        first = {
-            if (incognito) {
-                PanelRow(
-                    title = stringResource(MR.strings.pref_incognito_mode),
-                    subtitle = stringResource(MR.strings.pref_incognito_mode_summary),
-                    onClick = { viewModel.incognitoMode.set(false) },
-                )
-            }
-            Header(stringResource(MR.strings.label_recent_manga))
-            ReadingStatsRow()
-            PanelRow(stringResource(MR.strings.label_stats), onClick = { navigator.push(StatsScreen()) })
-            PanelRow(
-                title = stringResource(MR.strings.label_data_storage),
-                onClick = { navigator.push(SettingsScreen(SettingsScreen.Destination.DataAndStorage)) },
+    val requests = CompanionBridge.moreRequests
+    // Only a new request, or coming back from a screen would lose the place
+    val answered = remember { requests }
+    LaunchedEffect(requests) { if (requests != answered) scrollState.animateScrollTo(0) }
+
+    Box(Modifier.fillMaxSize()) {
+        when (view) {
+            MoreView.STATISTICS -> HistoryStatistics(
+                viewModel = history,
+                onTitle = CompanionBridge::showTitleInHistory,
+                scrollState = scrollState,
+                queued = queue.size,
+                downloads = if (queue.isEmpty()) {
+                    null
+                } else {
+                    { modifier -> DownloadBar(downloads, { onView(MoreView.QUEUE) }, modifier) }
+                },
             )
-        },
-        second = { DownloadsSection() },
-    )
+            MoreView.QUEUE -> {
+                StatisticsBackdrop(history)
+                Box(Modifier.systemBarsPadding()) {
+                    DownloadsPanel(downloads, snackbar, onBack = { onView(MoreView.STATISTICS) })
+                }
+            }
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).systemBarsPadding())
+    }
 }

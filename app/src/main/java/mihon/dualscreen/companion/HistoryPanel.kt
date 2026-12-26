@@ -69,6 +69,8 @@ import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.presentation.util.toDurationString
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -123,17 +125,24 @@ internal fun HistoryPanel() {
         CompanionBridge.showInHistory(viewModel.lastDayOf(mangaId) ?: return)
     }
 
+    val fromStatistics = CompanionBridge.titleInHistory
+    LaunchedEffect(fromStatistics) {
+        if (fromStatistics == null) return@LaunchedEffect
+        // Without them the last day of the title is not known
+        viewModel.times.filterNotNull().first()
+        showsStatistics = false
+        chosenDay = null
+        chosenMonth = viewModel.lastDayOf(fromStatistics)?.let { YearMonth(it.year, it.month).toString() }
+        showTrail(fromStatistics)
+        CompanionBridge.titleInHistory = null
+    }
+
     if (showsStatistics) {
         BackHandler { showsStatistics = false }
         HistoryStatistics(
             viewModel = viewModel,
             onBack = { showsStatistics = false },
-            onTitle = {
-                showsStatistics = false
-                chosenDay = null
-                chosenMonth = viewModel.lastDayOf(it)?.let { day -> YearMonth(day.year, day.month).toString() }
-                showTrail(it)
-            },
+            onTitle = { CompanionBridge.titleInHistory = it },
         )
         return
     }

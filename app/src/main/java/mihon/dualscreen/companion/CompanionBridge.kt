@@ -11,10 +11,12 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -27,13 +29,19 @@ import cafe.adriel.voyager.navigator.tab.TabNavigator
 import eu.kanade.presentation.history.HistoryUiModel
 import eu.kanade.presentation.updates.UpdatesUiModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel
+import eu.kanade.tachiyomi.ui.history.HistoryTab
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import eu.kanade.tachiyomi.ui.library.LibraryTab
+import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.tachiyomi.ui.updates.UpdatesViewModel
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.datetime.LocalDate
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryManga
@@ -150,6 +158,16 @@ object CompanionBridge {
     /** What the library panel shows. Here, because the tab bar can be outside of the panel. */
     internal var libraryView by mutableStateOf(LibraryView.TITLES)
 
+    /** What the panel of More shows. Here, because the list of the main display can ask for it. */
+    internal var moreView by mutableStateOf(MoreView.STATISTICS)
+
+    /** Counts how often the main display asked for a view, so that one that is already open goes back to its start. */
+    internal var moreRequests by mutableIntStateOf(0)
+        private set
+
+    /** The title whose days the history panel shows next. It may still have to open. */
+    internal var titleInHistory by mutableStateOf<Long?>(null)
+
     /** False while titles are selected. Mihon has no tab bar then, and the one on the companion does not react. */
     internal var tabsEnabled by mutableStateOf(true)
         private set
@@ -185,8 +203,8 @@ object CompanionBridge {
     private val dayRequests =
         MutableSharedFlow<LocalDate>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    private val historyRequests =
-        MutableSharedFlow<LocalDate>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    // Kept until there is a history to answer it: a title of the statistics opens its tab first
+    private val historyRequests = Channel<LocalDate>(Channel.CONFLATED)
 
     /** As with the heart in the list of the main display, which also asks there about duplicates and categories. */
     internal var addToLibrary: ((mangaId: Long) -> Unit)? = null
@@ -223,6 +241,29 @@ object CompanionBridge {
             companion = companion?.place,
             companionVisible = state?.isAtLeast(Lifecycle.State.STARTED) == true,
         )
+    }
+
+    /**
+     * Hook for [MoreTab], whose downloads and statistics have a place in the panel.
+     *
+     * @return False without a panel in sight. The main display then opens its own screen.
+     */
+    fun showInMore(view: MoreView): Boolean {
+        val companion = companion ?: return false
+        val visible = companion.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        if (!TabBarRules.hasPanel(companionWanted, companion.place, visible)) return false
+        // The panel lies under the screens
+        if (companion.navigator.canPop) companion.navigator.popUntilRoot()
+        moreView = view
+        moreRequests++
+        return true
+    }
+
+    /** Opens the history on the main display, and the days of a title in its panel. */
+    internal fun showTitleInHistory(mangaId: Long) {
+        val tabs = tabNavigator ?: return
+        titleInHistory = mangaId
+        tabs.current = HistoryTab
     }
 
     /** Hook for [HomeScreen], whose tabs hide the bar while something is selected. */
@@ -357,7 +398,7 @@ object CompanionBridge {
 
     /** Asks the history on the main display to scroll to a day, or to the next older one in its list. */
     internal fun showInHistory(date: LocalDate) {
-        historyRequests.tryEmit(date)
+        historyRequests.trySend(date)
     }
 
     /** Hook for the history. */
@@ -374,12 +415,13 @@ object CompanionBridge {
             onDispose { if (addToLibrary === onAddToLibrary) addToLibrary = null }
         }
 
-        val currentList by rememberUpdatedState(list.orEmpty())
+        val currentList by rememberUpdatedState(list)
         LaunchedEffect(listState) {
-            historyRequests.collectLatest { date ->
-                val headers = currentList.filterIsInstance<HistoryUiModel.Header>()
+            historyRequests.receiveAsFlow().collectLatest { date ->
+                val items = snapshotFlow { currentList }.filterNotNull().first()
+                val headers = items.filterIsInstance<HistoryUiModel.Header>()
                 val header = HistoryCalendar.header(headers.map { it.date }, date) ?: return@collectLatest
-                listState.animateScrollToItem(currentList.indexOf(HistoryUiModel.Header(header)))
+                listState.animateScrollToItem(items.indexOf(HistoryUiModel.Header(header)))
             }
         }
     }

@@ -61,6 +61,7 @@ object CompanionHomeScreen : Screen() {
         val panel = CompanionBridge.panel
         LaunchedEffect(panel, inPane) {
             if (panel != CompanionPanel.LIBRARY || inPane) CompanionBridge.libraryView = LibraryView.TITLES
+            if (panel != CompanionPanel.MORE) CompanionBridge.moreView = MoreView.STATISTICS
         }
         WithTabs(!inPane && rememberHasShoulderKeys()) { Panel(panel) }
     }
@@ -76,7 +77,10 @@ object CompanionHomeScreen : Screen() {
             CompanionPanel.UPDATES -> UpdatesPanel()
             CompanionPanel.HISTORY -> HistoryPanel()
             CompanionPanel.BROWSE -> BrowsePanel()
-            CompanionPanel.MORE -> MorePanel()
+            CompanionPanel.MORE -> MorePanel(
+                view = CompanionBridge.moreView,
+                onView = { CompanionBridge.moreView = it },
+            )
             CompanionPanel.SOURCE -> SourcePanel()
             CompanionPanel.DEFAULT -> DefaultPanel()
         }

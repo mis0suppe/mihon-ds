@@ -16,6 +16,8 @@ package mihon.dualscreen.companion
  * @property trailCover The height of the cover of a chosen title.
  * @property wideDetails Whether the titles of a day stand in two columns.
  * @property podiumBeside Whether the titles read longest stand next to the reading time.
+ * @property downloadBar The height of the downloads under the statistics.
+ * @property downloadBarGap The room above and below them.
  */
 internal data class HistoryLayout(
     val edge: Int,
@@ -36,10 +38,14 @@ internal data class HistoryLayout(
     val trailCover: Int,
     val wideDetails: Boolean,
     val podiumBeside: Boolean,
+    val downloadBar: Int,
+    val downloadBarGap: Int,
 ) {
 
     /** With the gaps above and below. */
     val calendarHeight get() = top + header + weekdays + grid + (if (showsBar) BAR_GAP + BAR else 0) + BOTTOM
+
+    val downloadStrip get() = downloadBar + 2 * downloadBarGap
 
     val height get() = if (sideBySide) calendarHeight else calendarHeight + details + BOTTOM
 
@@ -88,6 +94,8 @@ internal data class HistoryLayout(
                 trailCover = 0,
                 wideDetails = !sideBySide && width >= WIDE,
                 podiumBeside = width >= PODIUM_AND_TIME * fontScale,
+                downloadBar = if (low) 48 else 56,
+                downloadBarGap = if (low) 6 else 10,
             )
             val room = height - base.calendarHeight
             val leastDetails = (LEAST_DETAILS * (1 + fontScale) / 2).toInt()

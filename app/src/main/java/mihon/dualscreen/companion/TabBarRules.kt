@@ -16,6 +16,13 @@ internal object TabBarRules {
         target is CompanionPlace.OnDisplay && companion == target && companionVisible
 
     /**
+     * Whether the main display can ask a panel to show something instead of opening a screen of its own. Unlike the
+     * bar, also side by side.
+     */
+    fun hasPanel(target: CompanionPlace?, companion: CompanionPlace?, companionVisible: Boolean): Boolean =
+        companion != null && companion == target && companionVisible
+
+    /**
      * Whether the bar on the companion also stays under the screens that are open there. With L and R they get the whole
      * display. Without the keys, changing the tab would take a step back first.
      */

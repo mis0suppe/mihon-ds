@@ -100,4 +100,17 @@ class HistoryLayoutTest {
         display(400, 820).podiumBeside shouldBe false
         display(640, 800).podiumBeside shouldBe true
     }
+
+    @Test
+    fun `the download bar leaves most of the display to the statistics`() {
+        for (fontScale in listOf(1f, 1.3f)) {
+            for (height in 200..1300) {
+                val layout = display(540, height, fontScale)
+                layout.downloadBar shouldBeGreaterThanOrEqual 48
+                (layout.downloadBar + 2 * layout.downloadBarGap) shouldBeLessThanOrEqual height * 3 / 10
+            }
+        }
+        display(537, 404).downloadBar shouldBe 56
+        display(426, 256).downloadBar shouldBe 48
+    }
 }

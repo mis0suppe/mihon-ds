@@ -50,6 +50,24 @@ class TabBarRulesTest {
         leaves(target = second, companion = CompanionPlace.Pane) shouldBe false
     }
 
+    private fun hasPanel(target: CompanionPlace?, companion: CompanionPlace?, visible: Boolean = companion != null) =
+        TabBarRules.hasPanel(target, companion, visible)
+
+    @Test
+    fun `a panel can answer the main display on a second display and side by side`() {
+        hasPanel(target = second, companion = second) shouldBe true
+        hasPanel(target = CompanionPlace.Pane, companion = CompanionPlace.Pane) shouldBe true
+    }
+
+    @Test
+    fun `without a panel in sight the main display opens its own screens`() {
+        hasPanel(target = null, companion = null) shouldBe false
+        hasPanel(target = null, companion = second) shouldBe false
+        hasPanel(target = second, companion = null) shouldBe false
+        hasPanel(target = second, companion = second, visible = false) shouldBe false
+        hasPanel(target = CompanionPlace.Pane, companion = second) shouldBe false
+    }
+
     @Test
     fun `it stays under the open screens only where no key can change the tab`() {
         TabBarRules.isUnderScreens(second, hasShoulderKeys = false) shouldBe true
