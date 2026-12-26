@@ -59,12 +59,12 @@ data class DualScreenOptions(
 }
 
 /**
- * @property rotation Degrees, as in `Display.getRotation`.
+ * @property rotation Degrees, as in `Display.getRotation`. Only read when it is needed.
  * @property naturalLandscape Whether the panel is wider than high at rotation 0.
  */
 data class DisplaySnapshot(
     val id: Int,
-    val rotation: Int,
+    val rotation: Lazy<Int>,
     val naturalLandscape: Boolean,
     val presentation: Boolean,
 )
@@ -99,7 +99,7 @@ object SecondaryDisplayResolver {
         val main = displays.find { it.id == MAIN_DISPLAY_ID }
         val fixed = options.arrangement.fixed
         // Only a display that is part of the device turns together with the main display
-        val turned = if (fixed == null && main != null) main.rotation - second.rotation else 0
+        val turned = if (fixed == null && main != null) main.rotation.value - second.rotation.value else 0
         val flip = if (options.flipped) 180 else 0
         return SecondaryDisplayState.Active(
             displayId = second.id,
@@ -114,7 +114,7 @@ object SecondaryDisplayResolver {
     /** Assumes a clamshell: the second display is below while the main display is held in landscape. */
     private fun DisplaySnapshot.arrangementOfSecond(): DisplayArrangement {
         val normalPosture = if (naturalLandscape) 0 else 90
-        return when ((rotation - normalPosture).mod(360)) {
+        return when ((rotation.value - normalPosture).mod(360)) {
             90 -> DisplayArrangement.RIGHT
             180 -> DisplayArrangement.ABOVE
             270 -> DisplayArrangement.LEFT

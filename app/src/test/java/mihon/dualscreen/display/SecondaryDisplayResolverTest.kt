@@ -7,8 +7,8 @@ import org.junit.jupiter.params.provider.CsvSource
 
 class SecondaryDisplayResolverTest {
 
-    private val main = DisplaySnapshot(id = 0, rotation = 0, naturalLandscape = true, presentation = false)
-    private val second = DisplaySnapshot(id = 2, rotation = 0, naturalLandscape = true, presentation = true)
+    private val main = DisplaySnapshot(id = 0, rotation = lazyOf(0), naturalLandscape = true, presentation = false)
+    private val second = DisplaySnapshot(id = 2, rotation = lazyOf(0), naturalLandscape = true, presentation = true)
     private val enabled = DualScreenOptions(enabled = true)
 
     private fun resolve(displays: List<DisplaySnapshot>, options: DualScreenOptions = enabled) =
@@ -69,7 +69,7 @@ class SecondaryDisplayResolverTest {
         rotation: Int,
         expected: DisplayArrangement,
     ) {
-        val held = main.copy(naturalLandscape = naturalLandscape, rotation = rotation)
+        val held = main.copy(naturalLandscape = naturalLandscape, rotation = lazyOf(rotation))
 
         active(listOf(held, second)).arrangement shouldBe expected
     }
@@ -86,7 +86,7 @@ class SecondaryDisplayResolverTest {
         expected: DisplayArrangement,
     ) {
         val options = enabled.copy(autoSide = AutoSide.OPPOSITE)
-        val displays = listOf(main.copy(rotation = rotation), second)
+        val displays = listOf(main.copy(rotation = lazyOf(rotation)), second)
 
         active(displays, options).arrangement shouldBe expected
         active(displays, options).contentRotation shouldBe rotation
@@ -103,7 +103,7 @@ class SecondaryDisplayResolverTest {
     fun `a fixed arrangement ignores the rotation`() {
         val options = enabled.copy(arrangement = ArrangementSetting.RIGHT)
 
-        active(listOf(main.copy(rotation = 180), second), options).arrangement shouldBe DisplayArrangement.RIGHT
+        active(listOf(main.copy(rotation = lazyOf(180)), second), options).arrangement shouldBe DisplayArrangement.RIGHT
     }
 
     @ParameterizedTest
@@ -121,7 +121,8 @@ class SecondaryDisplayResolverTest {
         flipped: Boolean,
         expected: Int,
     ) {
-        val displays = listOf(main.copy(rotation = mainRotation), second.copy(rotation = secondRotation))
+        val displays =
+            listOf(main.copy(rotation = lazyOf(mainRotation)), second.copy(rotation = lazyOf(secondRotation)))
 
         active(displays, enabled.copy(flipped = flipped)).contentRotation shouldBe expected
     }
@@ -129,7 +130,7 @@ class SecondaryDisplayResolverTest {
     @Test
     fun `content of a display with a fixed place does not turn with the device`() {
         val options = enabled.copy(arrangement = ArrangementSetting.LEFT)
-        val displays = listOf(main.copy(rotation = 90), second)
+        val displays = listOf(main.copy(rotation = lazyOf(90)), second)
 
         active(displays, options).contentRotation shouldBe 0
         active(displays, options.copy(flipped = true)).contentRotation shouldBe 180

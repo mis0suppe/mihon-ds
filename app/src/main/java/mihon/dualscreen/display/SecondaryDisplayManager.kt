@@ -111,11 +111,14 @@ class SecondaryDisplayManager(
     private fun snapshots(): List<DisplaySnapshot> = displayManager.displays.map { display ->
         DisplaySnapshot(
             id = display.displayId,
-            rotation = when (rotationOf(display)) {
-                Surface.ROTATION_90 -> 90
-                Surface.ROTATION_180 -> 180
-                Surface.ROTATION_270 -> 270
-                else -> 0
+            // Slow, and of no use with one display
+            rotation = lazy {
+                when (rotationOf(display)) {
+                    Surface.ROTATION_90 -> 90
+                    Surface.ROTATION_180 -> 180
+                    Surface.ROTATION_270 -> 270
+                    else -> 0
+                }
             },
             naturalLandscape = display.mode.run { physicalWidth > physicalHeight },
             presentation = display.flags and Display.FLAG_PRESENTATION != 0,
