@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.browse.source.globalsearch
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -14,11 +15,13 @@ import eu.kanade.presentation.browse.GlobalSearchScreen
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
+import mihon.dualscreen.companion.CompanionBridge
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 class GlobalSearchScreen(
     val searchQuery: String = "",
     private val extensionFilter: String? = null,
+    private val sourceFilter: SourceFilter? = null,
 ) : Screen() {
 
     @Composable
@@ -27,9 +30,15 @@ class GlobalSearchScreen(
 
         val viewModel =
             assistedMetroViewModel<GlobalSearchViewModel, GlobalSearchViewModel.Factory> {
-                create(initialQuery = searchQuery, initialExtensionFilter = extensionFilter)
+                create(
+                    initialQuery = searchQuery,
+                    initialExtensionFilter = extensionFilter,
+                    initialSourceFilter = sourceFilter,
+                )
             }
         val state by viewModel.state.collectAsState()
+        val listState = rememberLazyListState()
+        val recordSearch = CompanionBridge.GlobalSearchHook(viewModel, listState)
         var showSingleLoadingScreen by remember {
             mutableStateOf(searchQuery.isNotEmpty() && !extensionFilter.isNullOrEmpty() && state.total == 1)
         }
@@ -57,7 +66,10 @@ class GlobalSearchScreen(
                 state = state,
                 navigateUp = navigator::pop,
                 onChangeSearchQuery = viewModel::updateSearchQuery,
-                onSearch = { viewModel.search() },
+                onSearch = {
+                    viewModel.search()
+                    recordSearch(it)
+                },
                 getManga = { viewModel.getManga(it) },
                 onChangeSearchFilter = viewModel::setSourceFilter,
                 onToggleResults = viewModel::toggleFilterResults,
@@ -66,6 +78,8 @@ class GlobalSearchScreen(
                 },
                 onClickItem = { navigator.push(MangaScreen(it.id, true)) },
                 onLongClickItem = { navigator.push(MangaScreen(it.id, true)) },
+                hasToolbar = !CompanionBridge.hasControls(),
+                listState = listState,
             )
         }
     }

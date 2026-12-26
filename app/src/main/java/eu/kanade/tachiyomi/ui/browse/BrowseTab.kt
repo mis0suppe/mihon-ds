@@ -26,6 +26,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
+import mihon.dualscreen.companion.CompanionBridge
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -69,6 +70,7 @@ data object BrowseTab : Tab {
         )
 
         val state = rememberPagerState { tabs.size }
+        CompanionBridge.BrowseHook(state, extensionsViewModel)
 
         TabbedScreen(
             titleRes = MR.strings.browse,
@@ -76,6 +78,7 @@ data object BrowseTab : Tab {
             state = state,
             searchQuery = extensionsSearchQuery,
             onChangeSearchQuery = extensionsViewModel::search,
+            showHeader = !CompanionBridge.hasControls(),
         )
         LaunchedEffect(Unit) {
             switchToExtensionTabChannel.receiveAsFlow()

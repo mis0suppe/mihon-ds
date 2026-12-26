@@ -6,9 +6,12 @@ import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionFilterScreen
+import eu.kanade.tachiyomi.ui.browse.extension.details.ExtensionDetailsScreen
 import eu.kanade.tachiyomi.ui.browse.extension.details.SourcePreferencesScreen
+import eu.kanade.tachiyomi.ui.browse.migration.manga.MigrateMangaScreen
 import eu.kanade.tachiyomi.ui.browse.source.SourcesFilterScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.history.HistoryTab
@@ -31,6 +34,7 @@ enum class CompanionPanel {
     BROWSE,
     MORE,
     SOURCE,
+    SEARCH,
 
     /** For screens without a panel of their own, so that the companion is never empty. */
     DEFAULT,
@@ -66,6 +70,8 @@ object CompanionRouting {
             else -> CompanionPanel.DEFAULT
         }
         is BrowseSourceScreen -> CompanionPanel.SOURCE
+        is GlobalSearchScreen -> CompanionPanel.SEARCH
+        is ExtensionDetailsScreen, is MigrateMangaScreen -> CompanionPanel.BROWSE
         is OnboardingScreen -> CompanionPanel.LOGO
         else -> CompanionPanel.DEFAULT
     }

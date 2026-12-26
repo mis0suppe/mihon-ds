@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -28,7 +29,9 @@ import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabNavigator
 import eu.kanade.presentation.history.HistoryUiModel
 import eu.kanade.presentation.updates.UpdatesUiModel
+import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsViewModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchViewModel
 import eu.kanade.tachiyomi.ui.history.HistoryTab
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.library.LibraryItem
@@ -39,8 +42,11 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryManga
@@ -116,6 +122,9 @@ data class UpdatesOnMain(
     val lastUpdated: Long,
 )
 
+/** Browse on the main display: which page is in front, and the extensions, whose search is outside of their page. */
+internal class BrowseOnMain(val pager: PagerState, val extensions: ExtensionsViewModel)
+
 /** Where the main display and the companion meet. They live in separate activities and compositions. */
 object CompanionBridge {
 
@@ -150,9 +159,46 @@ object CompanionBridge {
 
     private var selectedTab by mutableStateOf<Tab>(LibraryTab)
 
-    /** The tabs of the main display, null while it shows something else. */
-    internal var tabNavigator by mutableStateOf<TabNavigator?>(null)
+    private var lastTabNavigator by mutableStateOf<TabNavigator?>(null)
+
+    /** The tabs of the main display, null while it shows something that has no tab bar on the companion either. */
+    internal val tabNavigator: TabNavigator?
+        get() = lastTabNavigator.takeIf {
+            shownOnMain is HomeScreen || panel == CompanionPanel.BROWSE || panel == CompanionPanel.SEARCH
+        }
+
+    /** Chosen while a screen covered the tabs of the main display. */
+    private var tabWanted by mutableStateOf<Tab?>(null)
+
+    /** Closes what covers the tabs of the main display. */
+    internal fun openTab(tab: Tab) {
+        val covered = main?.navigator?.takeIf { shownOnMain !is HomeScreen }
+        if (covered == null) {
+            lastTabNavigator?.current = tab
+        } else {
+            tabWanted = tab
+            covered.popUntilRoot()
+        }
+    }
+
+    /** Null while Browse is not in front. It stays while Browse is only covered by a screen of its own. */
+    internal var browse by mutableStateOf<BrowseOnMain?>(null)
         private set
+
+    private var browsePageWanted by mutableStateOf<Int?>(null)
+
+    internal val browsePage: Int
+        get() = BrowsePages.of(shownOnMain, browsePageWanted ?: browse?.pager?.targetPage)
+
+    /** Whether the panel of Browse, of a source or of a search shows the field to type in. */
+    internal var browseTyping by mutableStateOf(false)
+
+    /** Null while no global search is open on the main display. */
+    internal var globalSearch by mutableStateOf<GlobalSearchViewModel?>(null)
+        private set
+
+    private val resultRequests =
+        MutableSharedFlow<Long>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** What the library panel shows. Here, because the tab bar can be outside of the panel. */
     internal var libraryView by mutableStateOf(LibraryView.TITLES)
@@ -225,8 +271,10 @@ object CompanionBridge {
         }
         val tabs = LocalTabNavigator.current
         DisposableEffect(tabs) {
-            tabNavigator = tabs
-            onDispose { if (tabNavigator === tabs) tabNavigator = null }
+            lastTabNavigator = tabs
+            tabWanted?.let { tabs.current = it }
+            tabWanted = null
+            onDispose { if (lastTabNavigator === tabs && shownOnMain is HomeScreen) lastTabNavigator = null }
         }
     }
 
@@ -280,7 +328,7 @@ object CompanionBridge {
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && tabsEnabled && next != selected) {
             // The panel of the tab lies under the screens, as with a tap on the bar
             companion?.navigator?.takeIf { it.canPop }?.popUntilRoot()
-            tabs.current = HomeScreen.TABS[next]
+            openTab(HomeScreen.TABS[next])
         }
         return true
     }
@@ -295,12 +343,69 @@ object CompanionBridge {
         SideEffect { statusBarColor = color }
     }
 
+    /** Brings a page of Browse to the front, and closes what covers it. */
+    internal fun showBrowsePage(page: Int) {
+        val covered = main?.navigator?.takeIf { shownOnMain !is HomeScreen }
+        if (covered == null) {
+            browse?.pager?.requestScrollToPage(page)
+        } else {
+            browsePageWanted = page
+            covered.popUntilRoot()
+        }
+    }
+
+    /** Hook for Browse. */
+    @Composable
+    fun BrowseHook(pager: PagerState, extensions: ExtensionsViewModel) {
+        DisposableEffect(pager, extensions) {
+            val shown = BrowseOnMain(pager, extensions)
+            browse = shown
+            browsePageWanted?.let(pager::requestScrollToPage)
+            browsePageWanted = null
+            onDispose { if (browse === shown && (main == null || panel != CompanionPanel.BROWSE)) browse = null }
+        }
+    }
+
+    /** Asks the global search on the main display to scroll to the results of a source. */
+    internal fun showResults(sourceId: Long) {
+        resultRequests.tryEmit(sourceId)
+    }
+
+    /**
+     * Hook for the global search.
+     *
+     * @return To be called with every search, so that the companion can offer it again.
+     */
+    @Composable
+    fun GlobalSearchHook(viewModel: GlobalSearchViewModel, listState: LazyListState): (String?) -> Unit {
+        DisposableEffect(viewModel) {
+            globalSearch = viewModel
+            onDispose { if (globalSearch === viewModel) globalSearch = null }
+        }
+        LaunchedEffect(listState) {
+            resultRequests.collectLatest { id ->
+                val index = viewModel.state.value.filteredItems.keys.indexOfFirst { it.id == id }
+                if (index >= 0) listState.animateScrollToItem(index)
+            }
+        }
+        val searches = rememberSearchHistory()
+        LaunchedEffect(viewModel) { searches.record(viewModel.state.value.searchQuery) }
+        val scope = rememberCoroutineScope()
+        return remember(searches) { { query -> scope.launch { searches.record(query) } } }
+    }
+
     /** Hook for an open source, whose filters belong to its screen. */
     @Composable
     fun SourceHook(viewModel: BrowseSourceViewModel) {
         DisposableEffect(viewModel) {
             source = viewModel
             onDispose { if (source === viewModel) source = null }
+        }
+        val searches = rememberSearchHistory()
+        LaunchedEffect(viewModel) {
+            viewModel.state.map { (it.listing as? BrowseSourceViewModel.Listing.Search)?.query to it.source?.id }
+                .distinctUntilChanged()
+                .collect { (query, sourceId) -> searches.record(query, sourceId) }
         }
     }
 

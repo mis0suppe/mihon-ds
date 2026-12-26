@@ -51,6 +51,12 @@ class DualScreenPreferences(
         false,
     )
 
+    /** One per line, the newest first. */
+    val recentSearches: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("companion_recent_searches"),
+        "",
+    )
+
     val halvesOnFold: Preference<Boolean> = preferenceStore.getBoolean("two_halves_on_fold", true)
 
     /** Off, because upstream has a layout of its own for tablets. */

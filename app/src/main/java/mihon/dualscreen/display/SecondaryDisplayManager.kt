@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.map
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import mihon.dualscreen.DualScreenPreferences
+import mihon.dualscreen.companion.SearchHistory
 import tachiyomi.core.common.util.system.logcat
 
 /** The one place that watches displays: selection, position, rotation and hot-plug. */
@@ -127,6 +128,7 @@ class SecondaryDisplayManager(
 interface DualScreenGraph {
     val dualScreenPreferences: DualScreenPreferences
     val secondaryDisplayManager: SecondaryDisplayManager
+    val searchHistory: SearchHistory
 }
 
 val Context.dualScreenGraph: DualScreenGraph

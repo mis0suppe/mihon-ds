@@ -139,8 +139,20 @@ class CompanionRoutingTest {
     }
 
     @Test
+    fun `the global search has its own panel`() {
+        CompanionRouting.panelFor(GlobalSearchScreen("a"), LibraryTab) shouldBe CompanionPanel.SEARCH
+    }
+
+    @Test
+    fun `Browse stays under the screens it opens on the main display`() {
+        CompanionRouting.panelFor(MigrateMangaScreen(1), BrowseTab) shouldBe CompanionPanel.BROWSE
+        CompanionRouting.panelFor(ExtensionDetailsScreen("a"), BrowseTab) shouldBe CompanionPanel.BROWSE
+    }
+
+    @Test
     fun `any other screen gets the default panel instead of an empty display`() {
-        idles.forEach { screen ->
+        val ownPanel = listOf(GlobalSearchScreen::class, MigrateMangaScreen::class, ExtensionDetailsScreen::class)
+        idles.filterNot { it::class in ownPanel }.forEach { screen ->
             withClue(screen::class.simpleName) {
                 CompanionRouting.panelFor(screen, BrowseTab) shouldBe CompanionPanel.DEFAULT
             }

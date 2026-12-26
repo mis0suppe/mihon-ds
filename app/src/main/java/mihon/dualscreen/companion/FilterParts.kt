@@ -22,6 +22,9 @@ internal sealed interface FilterPart {
     data class Chips(val filters: List<Filter<*>>) : FilterPart
 }
 
+/** A filter that is not as it was at the start, and the state that takes the choice back. */
+internal data class ChosenFilter(val filter: Filter<*>, val before: Any?)
+
 /** Turns the filters of a source, which can be anything, into the parts of a panel. */
 internal object FilterParts {
 
@@ -83,14 +86,19 @@ internal object FilterParts {
     }
 
     /**
-     * How many filters are not as they were at the [start]. A source can load more of them later, then the ones that
+     * The filters that are not as they were at the [start]. A source can load more of them later, then the ones that
      * choose something count.
      */
-    fun chosen(filters: List<Filter<*>>, start: List<Pair<String, Any?>>): Int {
-        val now = states(filters)
-        if (now.map { it.first } == start.map { it.first }) return now.zip(start).count { (a, b) -> a != b }
-        return singles(filters).count { it.state != it.neutral() }
+    fun chosen(filters: List<Filter<*>>, start: List<Pair<String, Any?>>): List<ChosenFilter> {
+        val now = singles(filters)
+        val same = now.map { it.name } == start.map { it.first }
+        return now
+            .mapIndexed { index, filter -> ChosenFilter(filter, if (same) start[index].second else filter.neutral()) }
+            .filter { it.filter.state != it.before }
     }
+
+    /** Takes one choice back. */
+    fun undo(chosen: ChosenFilter) = chosen.filter.take(chosen.before)
 
     /**
      * For a list on the main display, which loads more titles with its filters while the panel already changes them.

@@ -69,6 +69,7 @@ import tachiyomi.source.local.LocalSource
 data class BrowseSourceScreen(
     val sourceId: Long,
     private val listingQuery: String?,
+    private val genre: String? = null,
 ) : Screen(), AssistContentScreen {
 
     private var assistUrl: String? = null
@@ -79,10 +80,11 @@ data class BrowseSourceScreen(
     override fun Content() {
         val viewModel =
             assistedMetroViewModel<BrowseSourceViewModel, BrowseSourceViewModel.Factory> {
-                create(sourceId = sourceId, listingQuery = listingQuery)
+                create(sourceId = sourceId, listingQuery = listingQuery, genre = genre)
             }
         val state by viewModel.state.collectAsState()
         CompanionBridge.SourceHook(viewModel)
+        val hasToolbar = !CompanionBridge.hasControls()
 
         val navigator = LocalNavigator.currentOrThrow
         val navigateUp: () -> Unit = {
@@ -128,7 +130,8 @@ data class BrowseSourceScreen(
         }
 
         Scaffold(
-            topBar = {
+            topBar = topBar@{
+                if (!hasToolbar) return@topBar
                 Column(
                     modifier = Modifier
                         .background(MaterialTheme.colorScheme.surface)

@@ -66,6 +66,7 @@ import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
 class BrowseSourceViewModel(
     @Assisted private val sourceId: Long,
     @Assisted listingQuery: String?,
+    @Assisted genre: String?,
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val sourceManager: SourceManager,
     sourcePreferences: SourcePreferences,
@@ -89,7 +90,7 @@ class BrowseSourceViewModel(
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     interface Factory : ManualViewModelAssistedFactory {
-        fun create(sourceId: Long, listingQuery: String?): BrowseSourceViewModel
+        fun create(sourceId: Long, listingQuery: String?, genre: String?): BrowseSourceViewModel
     }
 
     var displayMode by sourcePreferences.sourceDisplayMode.asState(viewModelScope)
@@ -115,6 +116,8 @@ class BrowseSourceViewModel(
                     filters = source.getFilterList(),
                     toolbarQuery = query,
                 )
+                    // Together with the source, or the default list would be requested first
+                    .let { state -> if (genre != null) state.withGenre(source.getFilterList(), genre) else state }
             }
 
             if (!getIncognitoState.await(source.id)) {
@@ -190,6 +193,10 @@ class BrowseSourceViewModel(
 
     fun searchGenre(genreName: String) {
         val defaultFilters = source?.getFilterList() ?: return
+        state.update { it.withGenre(defaultFilters, genreName) }
+    }
+
+    private fun State.withGenre(defaultFilters: FilterList, genreName: String): State {
         var genreExists = false
 
         filter@ for (sourceFilter in defaultFilters) {
@@ -217,18 +224,16 @@ class BrowseSourceViewModel(
             }
         }
 
-        state.update {
-            val listing = if (genreExists) {
-                Listing.Search(query = null, filters = defaultFilters)
-            } else {
-                Listing.Search(query = genreName, filters = defaultFilters)
-            }
-            it.copy(
-                filters = defaultFilters,
-                listing = listing,
-                toolbarQuery = listing.query,
-            )
+        val listing = if (genreExists) {
+            Listing.Search(query = null, filters = defaultFilters)
+        } else {
+            Listing.Search(query = genreName, filters = defaultFilters)
         }
+        return copy(
+            filters = defaultFilters,
+            listing = listing,
+            toolbarQuery = listing.query,
+        )
     }
 
     /**

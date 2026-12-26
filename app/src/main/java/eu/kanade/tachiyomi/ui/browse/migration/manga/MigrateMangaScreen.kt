@@ -26,6 +26,7 @@ import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.collectLatest
+import mihon.dualscreen.companion.CompanionBridge
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
@@ -40,7 +41,7 @@ import tachiyomi.presentation.core.util.selectedBackground
 import tachiyomi.presentation.core.util.shouldExpandFAB
 
 data class MigrateMangaScreen(
-    private val sourceId: Long,
+    val sourceId: Long,
 ) : Screen() {
 
     @Composable
@@ -62,18 +63,20 @@ data class MigrateMangaScreen(
         }
 
         val lazyListState = rememberLazyListState()
+        val hasBackButton = !CompanionBridge.hasControls()
+        val navigateUp: () -> Unit = {
+            if (state.selectionMode) {
+                viewModel.clearSelection()
+            } else {
+                navigator.pop()
+            }
+        }
 
         Scaffold(
             topBar = { scrollBehavior ->
                 AppBar(
                     title = state.source!!.name,
-                    navigateUp = {
-                        if (state.selectionMode) {
-                            viewModel.clearSelection()
-                        } else {
-                            navigator.pop()
-                        }
-                    },
+                    navigateUp = navigateUp.takeIf { hasBackButton || state.selectionMode },
                     scrollBehavior = scrollBehavior,
                 )
             },

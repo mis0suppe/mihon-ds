@@ -18,7 +18,7 @@ internal data class SourceCard(val source: Source, val titles: List<Manga>)
 internal data class GenreTile(val name: String, val count: Int, val cover: Manga)
 
 /** What Browse offers without an open source. */
-internal object BrowseSources {
+object BrowseSources {
 
     const val GENRES = 6
     private const val COVERS = 3
@@ -29,7 +29,7 @@ internal object BrowseSources {
      * @param enabled As from the preferences, where the last used source can be there twice.
      * @param library In the order in which the covers are chosen.
      */
-    fun cards(enabled: List<Source>, library: List<Manga>): List<SourceCard> {
+    internal fun cards(enabled: List<Source>, library: List<Manga>): List<SourceCard> {
         val sources = enabled.filterNot { it.isUsedLast }
         val titles = library.groupBy { it.source }
         return sources.filter { Pin.Actual in it.pin }.ifEmpty { sources }
@@ -52,7 +52,7 @@ internal object BrowseSources {
     }
 
     /** The most frequent genres. Sources write them differently, so their case does not matter. */
-    fun genres(library: List<Manga>): List<GenreTile> {
+    internal fun genres(library: List<Manga>): List<GenreTile> {
         val byGenre = library
             .flatMap { title -> title.genre.orEmpty().map { it.trim() to title } }
             .filter { (name, _) -> name.isNotEmpty() }

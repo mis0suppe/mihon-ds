@@ -89,19 +89,20 @@ class FilterPartsTest {
         )
         val start = FilterParts.states(filters())
         val now = filters()
-        FilterParts.chosen(now, start) shouldBe 0
+        FilterParts.chosen(now, start).size shouldBe 0
         (now[0] as Check).state = false
         ((now[1] as Group).state[1] as Tri).state = Filter.TriState.STATE_EXCLUDE
-        FilterParts.chosen(now, start) shouldBe 2
+        FilterParts.chosen(now, start).size shouldBe 2
     }
 
     @Test
     fun `a source can add filters later`() {
         val start = FilterParts.states(listOf(Tri("Drama")))
         val order = Order("Sort", "Name")
-        FilterParts.chosen(listOf(order, Tri("Comedy"), Tri("Drama", Filter.TriState.STATE_INCLUDE)), start) shouldBe 1
+        val later = listOf(order, Tri("Comedy"), Tri("Drama", Filter.TriState.STATE_INCLUDE))
+        FilterParts.chosen(later, start).size shouldBe 1
         order.state = Filter.Sort.Selection(0, ascending = true)
-        FilterParts.chosen(listOf(order, Tri("Drama")), start) shouldBe 1
+        FilterParts.chosen(listOf(order, Tri("Drama")), start).size shouldBe 1
     }
 
     @Test
@@ -136,5 +137,31 @@ class FilterPartsTest {
         val more = Choice("Genre", "All", "Drama").apply { state = 1 }
         FilterParts.copyStates(listOf(more), listOf(fewer)) shouldBe false
         fewer.state shouldBe 0
+    }
+
+    @Test
+    fun `a choice can be taken back on its own`() {
+        val on = Check("On from the start", true)
+        val drama = Tri("Drama")
+        val filters = listOf(on, drama, Check("Finished"))
+        val start = FilterParts.states(filters)
+        on.state = false
+        drama.state = Filter.TriState.STATE_EXCLUDE
+
+        val chosen = FilterParts.chosen(filters, start)
+        chosen.map { it.filter.name } shouldBe listOf("On from the start", "Drama")
+
+        FilterParts.undo(chosen.first())
+        FilterParts.chosen(filters, start).map { it.filter.name } shouldBe listOf("Drama")
+        on.state shouldBe true
+    }
+
+    @Test
+    fun `a choice among filters that came later goes back to neutral`() {
+        val filters = listOf(Tri("Drama"), Tri("Horror"))
+        filters[1].state = Filter.TriState.STATE_INCLUDE
+
+        FilterParts.undo(FilterParts.chosen(filters, start = emptyList()).single())
+        filters[1].state shouldBe Filter.TriState.STATE_IGNORE
     }
 }

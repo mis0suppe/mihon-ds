@@ -40,6 +40,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabNavigator
 import eu.kanade.presentation.util.Tab
+import eu.kanade.tachiyomi.ui.browse.BrowseTab
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.library.LibraryTab
 import kotlinx.coroutines.launch
@@ -90,9 +91,13 @@ private fun CompanionTabs(tabNavigator: TabNavigator) {
                             // The panel of the tab lies under the screens
                             if (covered) companion.popUntilRoot()
                             when {
-                                !selected -> tabNavigator.current = tab
+                                !selected -> CompanionBridge.openTab(tab)
                                 covered -> Unit
                                 tab is LibraryTab -> CompanionBridge.libraryView = LibraryView.SETTINGS
+                                tab is BrowseTab -> {
+                                    CompanionBridge.showBrowsePage(BrowsePages.SOURCES)
+                                    CompanionBridge.browseTyping = true
+                                }
                                 // As in Mihon
                                 else -> CompanionBridge.main?.let { scope.launch { tab.onReselect(it.navigator) } }
                             }

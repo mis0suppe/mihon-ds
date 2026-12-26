@@ -71,6 +71,10 @@
         <item quantity="one">%1$s download cancelled</item>
         <item quantity="other">%1$s downloads cancelled</item>
     </plurals>
+    <plurals name="browse_panel_results">
+        <item quantity="one">%1$s result</item>
+        <item quantity="other">%1$s results</item>
+    </plurals>
     <plurals name="manga_num_chapters">
         <item quantity="one">%1$s chapter</item>
         <item quantity="other">%1$s chapters</item>

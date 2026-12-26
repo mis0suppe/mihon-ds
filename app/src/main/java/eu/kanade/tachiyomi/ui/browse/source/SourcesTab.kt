@@ -16,6 +16,8 @@ import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import mihon.dualscreen.companion.BrowseSources
+import mihon.dualscreen.companion.CompanionBridge
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.TravelExplore
@@ -27,6 +29,7 @@ fun Screen.sourcesTab(): TabContent {
     val navigator = LocalNavigator.currentOrThrow
     val viewModel = metroViewModel<SourcesViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val hasToolbar = !CompanionBridge.hasControls()
 
     return TabContent(
         titleRes = MR.strings.label_sources,
@@ -44,7 +47,7 @@ fun Screen.sourcesTab(): TabContent {
         ),
         content = { contentPadding, snackbarHostState ->
             SourcesScreen(
-                state = state,
+                state = if (hasToolbar) state else state.copy(items = BrowseSources.above(state.items)),
                 contentPadding = contentPadding,
                 onClickItem = { source, listing ->
                     navigator.push(BrowseSourceScreen(source.id, listing.query))
