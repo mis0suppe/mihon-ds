@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
+import mihon.dualscreen.companion.CompanionBridge
 import mihon.dualscreen.settings.DualScreenSwitch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
@@ -43,6 +44,7 @@ fun MoreScreen(
     onClickAbout: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
+    val controlsElsewhere = CompanionBridge.hasControls()
 
     Scaffold { contentPadding ->
         ScrollbarLazyColumn(contentPadding = contentPadding) {
@@ -74,6 +76,7 @@ fun MoreScreen(
             item { HorizontalDivider() }
 
             item {
+                if (controlsElsewhere) return@item
                 val downloadQueueState = downloadQueueStateProvider()
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_download_queue),
@@ -110,6 +113,7 @@ fun MoreScreen(
                 )
             }
             item {
+                if (controlsElsewhere) return@item
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_stats),
                     icon = MaterialSymbols.Rounded.QueryStats,

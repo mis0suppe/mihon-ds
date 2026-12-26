@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import mihon.dualscreen.companion.CompanionBridge
+import mihon.dualscreen.companion.MoreView
 import mihon.feature.support.SupportUsScreen
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -69,9 +71,13 @@ data object MoreTab : Tab {
             onDownloadedOnlyChange = { viewModel.downloadedOnly = it },
             incognitoMode = viewModel.incognitoMode,
             onIncognitoModeChange = { viewModel.incognitoMode = it },
-            onClickDownloadQueue = { navigator.push(DownloadQueueScreen) },
+            onClickDownloadQueue = {
+                if (!CompanionBridge.showInMore(MoreView.QUEUE)) navigator.push(DownloadQueueScreen)
+            },
             onClickCategories = { navigator.push(CategoryScreen()) },
-            onClickStats = { navigator.push(StatsScreen()) },
+            onClickStats = {
+                if (!CompanionBridge.showInMore(MoreView.STATISTICS)) navigator.push(StatsScreen())
+            },
             onClickDataAndStorage = { navigator.push(SettingsScreen(SettingsScreen.Destination.DataAndStorage)) },
             onClickSettings = { navigator.push(SettingsScreen()) },
             onClickSupport = { navigator.push(SupportUsScreen()) },
