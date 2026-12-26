@@ -258,7 +258,7 @@ internal fun FilterBar(
                     trailingIcon = {
                         Icon(
                             MaterialSymbols.Rounded.Close,
-                            stringResource(MR.strings.action_reset),
+                            stringResource(MR.strings.action_remove),
                             Modifier.size(18.dp),
                         )
                     },
