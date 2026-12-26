@@ -1,6 +1,7 @@
 package mihon.dualscreen.companion
 
 import android.graphics.Bitmap
+import android.view.inputmethod.EditorInfo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,34 +21,48 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.scale
 import coil3.compose.AsyncImage
@@ -57,6 +73,7 @@ import coil3.request.transformations
 import coil3.transform.Transformation
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
+import mihon.icons.materialsymbols.rounded.Search
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import coil3.size.Size as CoilSize
@@ -274,4 +291,82 @@ internal fun Modifier.panelCard(shape: Shape, selected: Boolean = false): Modifi
     return clip(shape)
         .background(if (selected) colors.primaryContainer else colors.background.copy(alpha = 0.6f))
         .border(1.dp, colors.outline.copy(alpha = 0.25f), shape)
+}
+
+/**
+ * The field of every search on the companion.
+ *
+ * @param onSearch For the search key of the keyboard. Null when the results follow every letter.
+ * @param trailing At the end of the field, for example to clear it.
+ */
+@Composable
+internal fun SearchField(
+    state: TextFieldState,
+    hint: String,
+    focus: FocusRequester,
+    modifier: Modifier = Modifier,
+    height: Dp = 48.dp,
+    onSearch: (() -> Unit)? = null,
+    trailing: @Composable (() -> Unit)? = null,
+) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) {
+        WithoutFullscreenKeyboard {
+            BasicTextField(
+                state = state,
+                modifier = Modifier.fillMaxWidth().height(height).focusRequester(focus),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = LocalContentColor.current),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                onKeyboardAction = onSearch?.let { search -> KeyboardActionHandler { search() } },
+                lineLimits = TextFieldLineLimits.SingleLine,
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                decorator = { text ->
+                    Row(
+                        modifier = Modifier.padding(start = 14.dp, end = if (trailing == null) 14.dp else 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(MaterialSymbols.Rounded.Search, contentDescription = null)
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            if (state.text.isEmpty()) {
+                                Text(
+                                    text = hint,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            text()
+                        }
+                        trailing?.invoke()
+                    }
+                },
+            )
+        }
+    }
+}
+
+/**
+ * A keyboard on a wide display likes to cover all of it, with a text field of its own. The search field and the display
+ * above would be of no use then.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun WithoutFullscreenKeyboard(content: @Composable () -> Unit) {
+    InterceptPlatformTextInput(
+        interceptor = { request, nextHandler ->
+            nextHandler.startInputMethod { attributes ->
+                request.createInputConnection(attributes).also {
+                    attributes.imeOptions = attributes.imeOptions or
+                        EditorInfo.IME_FLAG_NO_EXTRACT_UI or
+                        EditorInfo.IME_FLAG_NO_FULLSCREEN
+                }
+            }
+        },
+        content = content,
+    )
 }

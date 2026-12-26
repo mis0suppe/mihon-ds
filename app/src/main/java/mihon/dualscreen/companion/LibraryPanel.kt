@@ -1,6 +1,5 @@
 package mihon.dualscreen.companion
 
-import android.view.inputmethod.EditorInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,16 +22,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -47,18 +40,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -470,41 +458,12 @@ private fun LibrarySearch(onClose: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
+            SearchField(
+                state = field,
+                hint = stringResource(MR.strings.action_search_hint),
+                focus = focus,
                 modifier = Modifier.weight(1f),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            ) {
-                WithoutFullscreenKeyboard {
-                    BasicTextField(
-                        state = field,
-                        modifier = Modifier.fillMaxWidth().height(48.dp).focusRequester(focus),
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = LocalContentColor.current),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        decorator = { text ->
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(MaterialSymbols.Rounded.Search, contentDescription = null)
-                                Box(contentAlignment = Alignment.CenterStart) {
-                                    if (field.text.isEmpty()) {
-                                        Text(
-                                            text = stringResource(MR.strings.action_search_hint),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    text()
-                                }
-                            }
-                        },
-                    )
-                }
-            }
+            )
             RoundButton(MaterialSymbols.Rounded.Close, stringResource(MR.strings.action_close), onClick = { close() })
         }
         LazyRow(
@@ -523,27 +482,6 @@ private fun LibrarySearch(onClose: () -> Unit) {
             }
         }
     }
-}
-
-/**
- * A keyboard on a wide display likes to cover all of it, with a text field of its own. The search field and the display
- * above would be of no use then.
- */
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-private fun WithoutFullscreenKeyboard(content: @Composable () -> Unit) {
-    InterceptPlatformTextInput(
-        interceptor = { request, nextHandler ->
-            nextHandler.startInputMethod { attributes ->
-                request.createInputConnection(attributes).also {
-                    attributes.imeOptions = attributes.imeOptions or
-                        EditorInfo.IME_FLAG_NO_EXTRACT_UI or
-                        EditorInfo.IME_FLAG_NO_FULLSCREEN
-                }
-            }
-        },
-        content = content,
-    )
 }
 
 @Composable
