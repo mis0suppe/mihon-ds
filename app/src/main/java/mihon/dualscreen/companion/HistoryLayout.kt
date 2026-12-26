@@ -59,6 +59,10 @@ internal data class HistoryLayout(
         private const val WIDE = 600
         private const val PODIUM_AND_TIME = 500
 
+        /** The smallest podium with the edges, and the time that grows with the font. */
+        private const val LOW_PODIUM = 180
+        private const val LOW_TIME = 175
+
         /** Below this the panel gives up on the line with the numbers. */
         private const val LOW = 330
 
@@ -93,7 +97,7 @@ internal data class HistoryLayout(
                 shortLabels = false,
                 trailCover = 0,
                 wideDetails = !sideBySide && width >= WIDE,
-                podiumBeside = width >= PODIUM_AND_TIME * fontScale,
+                podiumBeside = width >= if (low) LOW_PODIUM + LOW_TIME * fontScale else PODIUM_AND_TIME * fontScale,
                 downloadBar = if (low) 48 else 56,
                 downloadBarGap = if (low) 6 else 10,
             )

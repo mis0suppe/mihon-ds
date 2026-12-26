@@ -96,7 +96,6 @@ class HistoryLayoutTest {
     fun `the podium stands next to the reading time only with room for both`() {
         display(537, 404).podiumBeside shouldBe true
         display(537, 404, fontScale = 1.3f).podiumBeside shouldBe false
-        display(426, 256).podiumBeside shouldBe false
         display(400, 820).podiumBeside shouldBe false
         display(640, 800).podiumBeside shouldBe true
     }
@@ -112,5 +111,14 @@ class HistoryLayoutTest {
         }
         display(537, 404).downloadBar shouldBe 56
         display(426, 256).downloadBar shouldBe 48
+    }
+
+    @Test
+    fun `a low display has the titles read longest next to the time, also with a large font`() {
+        display(426, 256).podiumBeside shouldBe true
+        display(426, 256, fontScale = 1.3f).podiumBeside shouldBe true
+        display(340, 256).podiumBeside shouldBe false
+        // There is room for both below each other
+        display(426, 700).podiumBeside shouldBe false
     }
 }
