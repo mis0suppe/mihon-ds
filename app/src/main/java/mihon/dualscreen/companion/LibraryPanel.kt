@@ -128,6 +128,7 @@ internal fun LibraryPanel(view: LibraryView, onView: (LibraryView) -> Unit) {
                 Stage(
                     title = stage,
                     buttonsAt = layout.buttons,
+                    showsDetails = layout.showsDetails,
                     modifier = Modifier
                         .padding(start = edge, top = layout.top.dp, end = edge)
                         .height(layout.stage.dp),
@@ -212,6 +213,7 @@ private class StripTitle(val manga: Manga, val unread: Int)
 private fun Stage(
     title: StageTitle?,
     buttonsAt: StageButtons,
+    showsDetails: Boolean,
     modifier: Modifier = Modifier,
     buttons: @Composable () -> Unit,
 ) {
@@ -238,10 +240,8 @@ private fun Stage(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 ResumeButton(title, Modifier.weight(1f, fill = false))
-                if (buttonsAt == StageButtons.ROW) {
-                    // The cover alone leads to the details
-                    buttons()
-                } else {
+                if (buttonsAt == StageButtons.ROW) buttons()
+                if (showsDetails) {
                     RoundButton(
                         icon = MaterialSymbols.Rounded.Info,
                         label = stringResource(MR.strings.library_panel_details),

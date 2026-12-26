@@ -32,7 +32,8 @@ class LibraryLayoutTest {
 
     @Test
     fun `the AYN Thor has the layout of the mockup`() {
-        display(537, 404) shouldBe LibraryLayout(20, 16, 200, 114, StageButtons.COLUMN, showsSettings = false)
+        display(537, 404) shouldBe
+            LibraryLayout(20, 16, 200, 114, StageButtons.COLUMN, showsDetails = true, showsSettings = false)
     }
 
     @Test
@@ -42,8 +43,22 @@ class LibraryLayoutTest {
     }
 
     @Test
+    fun `a narrow display leaves the details to the cover, so that the text of the button fits`() {
+        display(360, 476).run {
+            buttons shouldBe StageButtons.COLUMN
+            showsDetails shouldBe false
+        }
+        display(411, 480).showsDetails shouldBe false
+        display(480, 480).showsDetails shouldBe true
+        // The buttons in the corner leave the whole row
+        display(360, 576).showsDetails shouldBe true
+        display(426, 256).showsDetails shouldBe false
+    }
+
+    @Test
     fun `a high display shows the settings and needs no button for them`() {
-        display(411, 830) shouldBe LibraryLayout(14, 16, 180, 114, StageButtons.CORNER, showsSettings = true)
+        display(411, 830) shouldBe
+            LibraryLayout(14, 16, 180, 114, StageButtons.CORNER, showsDetails = true, showsSettings = true)
         display(1280, 736).showsSettings shouldBe true
         // The smallest phone
         display(360, 576).showsSettings shouldBe true

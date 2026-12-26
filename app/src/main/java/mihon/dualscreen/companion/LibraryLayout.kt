@@ -17,6 +17,7 @@ internal enum class StageButtons {
  *
  * @property stage The height of the title to go on with.
  * @property strip The height of the covers to choose from.
+ * @property showsDetails Whether there is room for a button to the details. The cover always leads there.
  * @property showsSettings Whether there is room to always show filter, sort and display settings.
  */
 internal data class LibraryLayout(
@@ -25,6 +26,7 @@ internal data class LibraryLayout(
     val stage: Int,
     val strip: Int,
     val buttons: StageButtons,
+    val showsDetails: Boolean,
     val showsSettings: Boolean,
 ) {
 
@@ -46,6 +48,14 @@ internal data class LibraryLayout(
 
         private val STRIP = 72..114
 
+        /** A round button and the gap before it, in the row of the button to resume and in a column at the edge. */
+        private const val DETAILS = 54
+        private const val COLUMN_WIDTH = 60
+        private const val COVER_GAP = 16
+
+        /** The button to resume with its icon and a word like the German "Fortfahren". */
+        private const val RESUME = 136
+
         fun of(width: Int, height: Int, inPane: Boolean): LibraryLayout {
             val edge = if (width < NARROW) 14 else 20
             val top = 16
@@ -62,16 +72,29 @@ internal data class LibraryLayout(
                 val strip = 64
                 val lowTop = 10
                 val stage = (height - TABS - GAPS - lowTop - strip).coerceIn(110, COLUMN)
-                return LibraryLayout(edge, lowTop, stage, strip, StageButtons.ROW, showsSettings = false)
+                return LibraryLayout(
+                    edge = edge,
+                    top = lowTop,
+                    stage = stage,
+                    strip = strip,
+                    buttons = StageButtons.ROW,
+                    showsDetails = false,
+                    showsSettings = false,
+                )
             }
             val strip = (space - COLUMN).coerceIn(STRIP)
+            val stage = (space - strip).coerceIn(COLUMN, highest)
+            // Without the button for the settings at most two are left
+            val buttons = if (showsSettings) StageButtons.CORNER else StageButtons.COLUMN
+            val besideCover = width - 2 * edge - stage * 2 / 3 - COVER_GAP
+            val row = if (buttons == StageButtons.COLUMN) besideCover - COLUMN_WIDTH else besideCover
             return LibraryLayout(
                 edge = edge,
                 top = top,
-                stage = (space - strip).coerceIn(COLUMN, highest),
+                stage = stage,
                 strip = strip,
-                // Without the button for the settings at most two are left
-                buttons = if (showsSettings) StageButtons.CORNER else StageButtons.COLUMN,
+                buttons = buttons,
+                showsDetails = row - DETAILS >= RESUME,
                 showsSettings = showsSettings,
             )
         }
