@@ -14,12 +14,22 @@ The fork was rebuilt on Mihon 0.21.3. The last nightly, 0.1.6, was based on Miho
 - If the app shows a crash screen at the first start, do not uninstall it. The old library should still be there. Please open an issue.
 
 ### Added
-- A panel for each of the five tabs on the second display: filters and categories of the library and of the updates, continue reading, new chapters, reading statistics, downloads, search and sources
+- A panel for each of the five tabs, on the second display. In two halves the panel leaves out what the app next to it already shows:
+  - Library: go on with the title you read last, or pick one you read recently, one of a category or a random one. Search and filters are here too
+  - Updates: a week with the chapters that came out and the titles that are expected, and your next chapter of each of them
+  - History: a calendar with the covers of what you read, and statistics with your reading time, your three most read titles and your chapters by weekday
+  - More: the same statistics, and the downloads while there are some
+  - Browse: search, your sources, the filters of an open source, your genres, recent searches, extensions and migration
+- A new page for the details of a title, on the second display or in the second half. It has the information and all chapters on one page and opens at your next chapter once you have started a title
+- The download queue grouped by title. You can cancel single chapters or all of a title, and undo it
+- The tab bar on the second display. L and R change the tab
+- A frame in the library and in a source around the title whose details are open
 - Position of the second display: Auto, Below, Above, Left or Right
 - The app asks once which display is on top, so that Auto is right on devices whose main display is the bottom one
 - The app in two halves on an unfolded device, and optionally in wide windows
 - Guided reading with a map of the panels in the second half of the window
-- A list of the chapters and a button that dims the display, in the reader controls on the second display
+- A list of the chapters, the reader settings and a button that dims the display, in the reader controls on the second display
+- German texts for everything the fork adds
 
 New if you come from a release (0.1.0 or 0.1.1), known from the nightlies:
 - Two pages side by side on foldables
@@ -30,6 +40,7 @@ New if you come from a release (0.1.0 or 0.1.1), known from the nightlies:
 
 ### Changed
 - New app icon
+- While the second display is in use, the tab bar and the buttons that a panel has are only there. With one display they are where Mihon has them
 - Two halves are on by default on a fold or hinge. Switch them off under Settings → Dual screen → Two halves on a fold or hinge
 - Two pages in a wide window without a fold are a switch of their own now. If you used that, switch on Settings → Dual screen → In wide windows once
 - The companion page is opened in the reader and is remembered until you close the reader
