@@ -45,6 +45,9 @@ object BrowseSources {
         return withoutLastUsed.withoutGroup(SourcesViewModel.PINNED_KEY).ifEmpty { withoutLastUsed }
     }
 
+    /** A source that is not installed any more may have left nothing but its number. */
+    fun nameOf(source: Source): String = source.name.ifBlank { source.id.toString() }
+
     private fun List<SourceUiModel>.withoutGroup(key: String): List<SourceUiModel> {
         val start = indexOf(SourceUiModel.Header(key))
         if (start < 0) return this

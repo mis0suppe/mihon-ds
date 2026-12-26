@@ -141,7 +141,11 @@ internal fun eu.kanade.tachiyomi.source.Source.forIcon() =
     Source(id = id, lang = lang, name = name, supportsLatest = supportsLatest, isStub = false)
 
 @Composable
-internal fun languageOf(source: Source): String = LocaleHelper.getSourceDisplayName(source.lang, LocalContext.current)
+internal fun languageOf(source: Source): String {
+    // Without a language Mihon would name the one of the app
+    if (source.lang.isBlank()) return ""
+    return LocaleHelper.getSourceDisplayName(source.lang, LocalContext.current)
+}
 
 internal fun openSource(source: Long, listing: String? = GetRemoteManga.QUERY_POPULAR, genre: String? = null) {
     CompanionBridge.main?.navigator?.push(BrowseSourceScreen(source, listing, genre))
@@ -357,7 +361,7 @@ internal fun BrowseCard(
             if (titles.isNotEmpty() || !layout.showsCovers) SourceIcon(source, Modifier.size(36.dp))
             Column {
                 Text(
-                    text = source.name,
+                    text = BrowseSources.nameOf(source),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium,

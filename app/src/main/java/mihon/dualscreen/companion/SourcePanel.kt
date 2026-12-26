@@ -115,7 +115,7 @@ private fun SourceHeader(
         )
         if (!working) {
             Text(
-                text = source?.name.orEmpty(),
+                text = source?.let { BrowseSources.nameOf(it.forIcon()) }.orEmpty(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleLarge,

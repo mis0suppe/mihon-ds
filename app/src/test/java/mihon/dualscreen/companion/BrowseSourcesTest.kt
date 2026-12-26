@@ -84,4 +84,10 @@ class BrowseSourcesTest {
         BrowseSources.genres(listOf(title(1, 1, "Drama", "drama"))).single().count shouldBe 1
         BrowseSources.genres(listOf(Manga.create())) shouldBe emptyList()
     }
+
+    @Test
+    fun `a source that is gone and left no name shows its number, as in the list of Mihon`() {
+        BrowseSources.nameOf(source(7)) shouldBe "Source 7"
+        BrowseSources.nameOf(source(7).copy(name = "", isStub = true)) shouldBe "7"
+    }
 }
