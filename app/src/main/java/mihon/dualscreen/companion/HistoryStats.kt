@@ -5,16 +5,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.time.Duration
-import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 import kotlin.time.toKotlinDuration
-
-/** How many of the [times] are on [day]. */
-fun countReadOn(day: LocalDate, zone: ZoneId, times: List<Instant?>): Int =
-    times.count { it?.toJavaInstant()?.atZone(zone)?.toLocalDate() == day }
 
 /** Today, and every new day from its first moment on. */
 fun days(now: () -> ZonedDateTime = ZonedDateTime::now): Flow<LocalDate> = flow {

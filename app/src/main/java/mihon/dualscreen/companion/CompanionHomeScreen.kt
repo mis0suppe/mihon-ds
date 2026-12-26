@@ -145,22 +145,6 @@ internal fun Header(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun ContinueReadingSection(continueReading: ContinueReading?) {
-    val (history, chapter) = continueReading ?: return
-    val navigator = LocalNavigator.currentOrThrow
-    val context = LocalContext.current
-
-    Header(stringResource(MR.strings.action_resume))
-    ResumeItem(
-        history = history,
-        chapterNumber = chapter.chapterNumber,
-        lastPageRead = chapter.lastPageRead,
-        onClickCover = { navigator.push(MangaScreen(history.mangaId)) },
-        onClick = { context.startActivity(ReaderActivity.newIntent(context, history.mangaId, chapter.id)) },
-    )
-}
-
-@Composable
 private fun Downloads(count: Int, running: Boolean, onClick: () -> Unit) {
     Column(
         modifier = Modifier
@@ -183,15 +167,14 @@ internal fun ResumeItem(
     history: HistoryWithRelations,
     onClickCover: () -> Unit,
     onClick: () -> Unit,
-    chapterNumber: Double = history.chapterNumber,
-    lastPageRead: Int = 0,
 ) {
-    val progress = listOfNotNull(
-        stringResource(MR.strings.display_mode_chapter, formatChapterNumber(chapterNumber))
-            .takeIf { chapterNumber > -1 },
-        stringResource(MR.strings.chapter_progress, lastPageRead + 1).takeIf { lastPageRead > 0 },
-    )
-    CoverItem(history.coverData, history.title, progress.joinToString(" • "), onClickCover, onClick)
+    val chapter = history.chapterNumber
+    val progress = if (chapter > -1) {
+        stringResource(MR.strings.display_mode_chapter, formatChapterNumber(chapter))
+    } else {
+        ""
+    }
+    CoverItem(history.coverData, history.title, progress, onClickCover, onClick)
 }
 
 @Composable

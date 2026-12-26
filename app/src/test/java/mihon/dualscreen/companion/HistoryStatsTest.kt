@@ -13,23 +13,8 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 class HistoryStatsTest {
-
-    @Test
-    fun `counts by the day of the reader's time zone`() {
-        val times = listOf(
-            // Already the 2nd in Berlin
-            Instant.parse("2026-01-01T23:30:00Z"),
-            Instant.parse("2026-01-02T12:00:00Z"),
-            // Already the 3rd in Berlin
-            Instant.parse("2026-01-02T23:30:00Z"),
-            null,
-        )
-
-        countReadOn(LocalDate.of(2026, 1, 2), ZoneId.of("Europe/Berlin"), times) shouldBe 2
-    }
 
     @Test
     fun `a day ends at midnight of the reader's time zone`() {
