@@ -164,4 +164,20 @@ class FilterPartsTest {
         FilterParts.undo(FilterParts.chosen(filters, start = emptyList()).single())
         filters[1].state shouldBe Filter.TriState.STATE_IGNORE
     }
+
+    @Test
+    fun `only chips look for something or keep it out`() {
+        FilterParts.includes(Check("In color", true)) shouldBe true
+        FilterParts.includes(Tri("Drama", Filter.TriState.STATE_INCLUDE)) shouldBe true
+        FilterParts.includes(Tri("Horror", Filter.TriState.STATE_EXCLUDE)) shouldBe false
+        FilterParts.includes(Check("Finished")) shouldBe null
+        FilterParts.includes(Tri("Mystery")) shouldBe null
+
+        // The place in the list is no choice for or against
+        val status = Choice("Status", "All", "Ongoing", "Completed", "On hiatus")
+        for (place in 0..3) {
+            status.state = place
+            FilterParts.includes(status) shouldBe null
+        }
+    }
 }

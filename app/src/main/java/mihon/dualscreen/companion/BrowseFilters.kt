@@ -135,7 +135,7 @@ private fun Chips(index: Int, filters: List<Filter<*>>, states: List<Any?>, onUp
                     onUpdate()
                 },
                 label = { Text(filter.name) },
-                leadingIcon = choiceIcon(state),
+                leadingIcon = choiceIcon(FilterParts.includes(filter, state)),
             )
         }
         if (shown.size < filters.size) {
@@ -146,10 +146,10 @@ private fun Chips(index: Int, filters: List<Filter<*>>, states: List<Any?>, onUp
     }
 }
 
-private fun choiceIcon(state: Any?): @Composable (() -> Unit)? = when (state) {
-    true, Filter.TriState.STATE_INCLUDE -> MaterialSymbols.Rounded.Check
-    Filter.TriState.STATE_EXCLUDE -> MaterialSymbols.Rounded.Close
-    else -> null
+private fun choiceIcon(includes: Boolean?): @Composable (() -> Unit)? = when (includes) {
+    true -> MaterialSymbols.Rounded.Check
+    false -> MaterialSymbols.Rounded.Close
+    null -> null
 }?.let { icon -> { Icon(icon, contentDescription = null, Modifier.size(18.dp)) } }
 
 @Composable
@@ -254,7 +254,7 @@ internal fun FilterBar(
                     selected = true,
                     onClick = { onUndo(choice) },
                     label = { Text(choice.text(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    leadingIcon = choiceIcon(choice.filter.state),
+                    leadingIcon = choiceIcon(FilterParts.includes(choice.filter)),
                     trailingIcon = {
                         Icon(
                             MaterialSymbols.Rounded.Close,

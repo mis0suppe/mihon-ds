@@ -97,6 +97,14 @@ internal object FilterParts {
             .filter { it.filter.state != it.before }
     }
 
+    /** Whether a chip looks for something or keeps it out. Null for a filter that knows neither, or does nothing. */
+    fun includes(filter: Filter<*>, state: Any? = filter.state): Boolean? = when {
+        filter is Filter.CheckBox && state == true -> true
+        filter is Filter.TriState && state == Filter.TriState.STATE_INCLUDE -> true
+        filter is Filter.TriState && state == Filter.TriState.STATE_EXCLUDE -> false
+        else -> null
+    }
+
     /** Takes one choice back. */
     fun undo(chosen: ChosenFilter) = chosen.filter.take(chosen.before)
 
