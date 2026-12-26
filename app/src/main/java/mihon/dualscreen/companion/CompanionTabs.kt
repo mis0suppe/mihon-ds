@@ -145,8 +145,8 @@ private fun hasShoulderKeys(): Boolean = InputDevice.getDeviceIds().any { id ->
 }
 
 /**
- * L and R change the tab, on whichever display the keys arrive. Also while a screen covers the bar on the companion,
- * where changing the tab would otherwise take a step back first.
+ * L and R change the tab, on whichever display the keys arrive. Also while screens cover the bar on the companion: they
+ * close, as with a tap on the bar.
  */
 @Composable
 internal fun TabKeys() {

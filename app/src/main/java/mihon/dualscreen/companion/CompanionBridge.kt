@@ -278,6 +278,8 @@ object CompanionBridge {
         val selected = HomeScreen.TABS.indexOfFirst { it::class == tabs.current::class }
         val next = TabBarRules.tabAfter(event.keyCode, selected, HomeScreen.TABS.size) ?: return false
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && tabsEnabled && next != selected) {
+            // The panel of the tab lies under the screens, as with a tap on the bar
+            companion?.navigator?.takeIf { it.canPop }?.popUntilRoot()
             tabs.current = HomeScreen.TABS[next]
         }
         return true
