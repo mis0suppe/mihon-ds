@@ -60,6 +60,26 @@ class ReaderPanelRulesTest {
     }
 
     @Test
+    fun `the gestures are next to each other where the middle of the touchpad is wide enough`() {
+        ReaderPanelRules.gestureHint(width = 300f, height = 240f) shouldBe GestureHint.ROW
+        ReaderPanelRules.gestureHint(width = 300f, height = 80f) shouldBe GestureHint.ROW
+        ReaderPanelRules.gestureHint(width = 100f, height = 240f) shouldBe GestureHint.COLUMN
+    }
+
+    @Test
+    fun `the gestures are left out where they would be cut`() {
+        ReaderPanelRules.gestureHint(width = 100f, height = 100f) shouldBe GestureHint.NONE
+        ReaderPanelRules.gestureHint(width = 40f, height = 240f) shouldBe GestureHint.NONE
+        ReaderPanelRules.gestureHint(width = 300f, height = 40f) shouldBe GestureHint.NONE
+    }
+
+    @Test
+    fun `a large font needs more room for the gestures`() {
+        ReaderPanelRules.gestureHint(width = 200f, height = 240f, fontScale = 1f) shouldBe GestureHint.ROW
+        ReaderPanelRules.gestureHint(width = 200f, height = 240f, fontScale = 1.5f) shouldBe GestureHint.COLUMN
+    }
+
+    @Test
     fun `only a narrow and high half has room for the cover`() {
         ReaderPanelRules.hasCoverHeader(width = 400f, height = 820f) shouldBe true
         // Second display, tablet and a small 4 to 3 display

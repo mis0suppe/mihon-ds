@@ -4,10 +4,13 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,19 +24,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
+import eu.kanade.tachiyomi.ui.reader.viewer.pager.VerticalPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import mihon.dualscreen.companion.panelCard
 import mihon.dualscreen.input.readerInputPreferences
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.KeyboardArrowLeft
 import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
+import mihon.icons.materialsymbols.rounded.Pinch
+import mihon.icons.materialsymbols.rounded.Swipe
+import mihon.icons.materialsymbols.rounded.SwipeVertical
+import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -66,9 +77,52 @@ internal fun ReaderTouchpad(viewer: Viewer, left: TapZone, right: TapZone, modif
     ) {
         if (left.turnsPages) Icon(MaterialSymbols.Rounded.KeyboardArrowLeft, contentDescription = null)
         Text(left.name, style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.weight(1f))
+        Gestures(viewer, Modifier.weight(1f).fillMaxHeight())
         Text(right.name, style = MaterialTheme.typography.titleMedium)
         if (right.turnsPages) Icon(MaterialSymbols.Rounded.KeyboardArrowRight, contentDescription = null)
+    }
+}
+
+/** Shows that the pad takes more than taps. Without it the two tap zones look like two buttons. */
+@Composable
+private fun Gestures(viewer: Viewer, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val move: @Composable () -> Unit = {
+            val upAndDown = viewer is WebtoonViewer || viewer is VerticalPagerViewer
+            Gesture(
+                icon = if (upAndDown) MaterialSymbols.Rounded.SwipeVertical else MaterialSymbols.Rounded.Swipe,
+                name = when (viewer) {
+                    is WebtoonViewer -> MR.strings.reader_panel_touchpad_scroll
+                    else -> MR.strings.reader_panel_touchpad_swipe
+                },
+            )
+        }
+        val zoom: @Composable () -> Unit = {
+            Gesture(MaterialSymbols.Rounded.Pinch, MR.strings.reader_panel_touchpad_zoom)
+        }
+        when (ReaderPanelRules.gestureHint(maxWidth.value, maxHeight.value, LocalDensity.current.fontScale)) {
+            GestureHint.ROW -> Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large)) {
+                move()
+                zoom()
+            }
+            GestureHint.COLUMN -> Column(
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                move()
+                zoom()
+            }
+            GestureHint.NONE -> {}
+        }
+    }
+}
+
+@Composable
+private fun Gesture(icon: ImageVector, name: StringResource) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        val color = MaterialTheme.colorScheme.onSurfaceVariant
+        Icon(icon, contentDescription = null, modifier = Modifier.size(32.dp), tint = color)
+        Text(stringResource(name), color = color, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
     }
 }
 

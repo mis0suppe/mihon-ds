@@ -654,6 +654,9 @@
     <string name="pref_guided_reading_strength">Darkness</string>
     <string name="pref_guided_reading_strength_summary">Used when the area around the panel is darkened</string>
     <string name="reader_panel_touchpad">Touchpad</string>
+    <string name="reader_panel_touchpad_swipe">Swipe</string>
+    <string name="reader_panel_touchpad_scroll">Scroll</string>
+    <string name="reader_panel_touchpad_zoom">Zoom</string>
     <string name="reader_panel_pages">Pages</string>
     <string name="reader_panel_companion_page">Companion page</string>
     <string name="reader_panel_map">Map of the panels</string>

@@ -2,6 +2,8 @@ package mihon.dualscreen.reader
 
 import mihon.dualscreen.input.ReaderExternalScrollSensitivity
 
+internal enum class GestureHint { ROW, COLUMN, NONE }
+
 /** What the reader panel derives from the reading direction and the state of a chapter. */
 internal object ReaderPanelRules {
 
@@ -13,6 +15,13 @@ internal object ReaderPanelRules {
      * elsewhere the cover would take room from the touchpad.
      */
     fun hasCoverHeader(width: Float, height: Float): Boolean = width < 500 && height >= 600
+
+    /** How the gestures are shown between the tap zones of the touchpad, for a free middle of that size in dp. */
+    fun gestureHint(width: Float, height: Float, fontScale: Float = 1f): GestureHint = when {
+        width >= 160 * fontScale && height >= 60 * fontScale -> GestureHint.ROW
+        width >= 72 * fontScale && height >= 144 * fontScale -> GestureHint.COLUMN
+        else -> GestureHint.NONE
+    }
 
     /** Index of the page a chapter opens with, the same as when it is opened from the manga. */
     fun startPage(read: Boolean, lastPageRead: Int): Int = if (read) 0 else lastPageRead

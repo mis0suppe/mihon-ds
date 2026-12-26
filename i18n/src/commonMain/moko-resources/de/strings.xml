@@ -96,6 +96,9 @@
     <string name="pref_guided_reading_strength">Stärke der Abdunklung</string>
     <string name="pref_guided_reading_strength_summary">Gilt, wenn um das Panel abgedunkelt wird</string>
     <string name="reader_panel_touchpad">Touchpad</string>
+    <string name="reader_panel_touchpad_swipe">Wischen</string>
+    <string name="reader_panel_touchpad_scroll">Scrollen</string>
+    <string name="reader_panel_touchpad_zoom">Zoomen</string>
     <string name="reader_panel_pages">Seiten</string>
     <string name="reader_panel_companion_page">Seite hier zeigen</string>
     <string name="reader_panel_map">Karte der Panels</string>
