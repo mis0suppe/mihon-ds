@@ -4,7 +4,7 @@ This fork only looks after what it adds to Mihon: the second display, two halves
 
 - **Something that only happens in Mihon DS, or an idea for these features:** open an [issue here](https://github.com/mis0suppe/mihon-ds/issues). Pull requests are welcome, for larger changes please open an issue first.
 - **Something that also happens in the official Mihon app, or an idea for the app in general:** it belongs to [Mihon](https://github.com/mihonapp/mihon) and is not fixed here.
-- **Translations:** they come from Mihon. The texts that the fork adds are in English only.
+- **Translations:** they come from Mihon. The texts that the fork adds are in English and German.
 
 Everything below is Mihon's own guide. Its links and its Discord server belong to Mihon, please do not ask for help with this fork there.
 
