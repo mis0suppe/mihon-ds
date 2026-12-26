@@ -39,7 +39,6 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.datetime.LocalDate
@@ -418,7 +417,8 @@ object CompanionBridge {
         val currentList by rememberUpdatedState(list)
         LaunchedEffect(listState) {
             historyRequests.receiveAsFlow().collectLatest { date ->
-                val items = snapshotFlow { currentList }.filterNotNull().first()
+                // The view model starts with an empty list
+                val items = snapshotFlow { currentList.orEmpty() }.first { it.isNotEmpty() }
                 val headers = items.filterIsInstance<HistoryUiModel.Header>()
                 val header = HistoryCalendar.header(headers.map { it.date }, date) ?: return@collectLatest
                 listState.animateScrollToItem(items.indexOf(HistoryUiModel.Header(header)))
