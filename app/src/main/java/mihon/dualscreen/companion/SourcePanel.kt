@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -157,7 +158,7 @@ private fun SourceHeader(
                 viewModel.resetFilters()
                 viewModel.setListing(if (it == 0) Listing.Popular else Listing.Latest)
             },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.widthIn(max = layout.tabsWidth.dp),
         )
         SourceMenuButton(
             source = sources.find { it.id == source.id } ?: source.forIcon(),
@@ -165,6 +166,7 @@ private fun SourceHeader(
             onChoose = {
                 CompanionBridge.main?.navigator?.replace(BrowseSourceScreen(it.id, GetRemoteManga.QUERY_POPULAR))
             },
+            modifier = Modifier.weight(1f),
         )
     }
 }

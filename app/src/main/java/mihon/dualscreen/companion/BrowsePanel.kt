@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -220,11 +221,12 @@ private fun StartPanel() {
                         ),
                         selected = if (showsGenres) 1 else 0,
                         onSelect = { tab = it },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.widthIn(max = layout.tabsWidth.dp),
                     )
                     if (showsGenres) {
-                        GenreSourceButton(genreSource!!, cards.map { it.source })
+                        GenreSourceButton(genreSource!!, cards.map { it.source }, Modifier.weight(1f))
                     } else {
+                        Spacer(Modifier.weight(1f))
                         RoundButton(
                             icon = MaterialSymbols.Rounded.FilterList,
                             label = stringResource(MR.strings.action_filter),
@@ -409,8 +411,8 @@ internal fun rememberGenreSource(sources: List<Source>): GenreSource? {
 }
 
 @Composable
-internal fun GenreSourceButton(chosen: GenreSource, sources: List<Source>) {
-    SourceMenuButton(chosen.source, sources, onChoose = { chosen.choose(it.id) })
+internal fun GenreSourceButton(chosen: GenreSource, sources: List<Source>, modifier: Modifier = Modifier) {
+    SourceMenuButton(chosen.source, sources, onChoose = { chosen.choose(it.id) }, modifier)
 }
 
 /** Names a source and leads to the others. Two sources can have the same name, so the language is always there. */
@@ -422,12 +424,13 @@ internal fun SourceMenuButton(
     modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
-    Box(modifier) {
+    Box(modifier, contentAlignment = Alignment.CenterEnd) {
         Row(
             modifier = Modifier
                 .panelCard(RoundedCornerShape(14.dp))
                 .clickable(enabled = sources.size > 1) { open = true }
-                .height(44.dp)
+                // Large text needs more
+                .heightIn(min = 44.dp)
                 .widthIn(max = 200.dp)
                 .padding(start = 10.dp, end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

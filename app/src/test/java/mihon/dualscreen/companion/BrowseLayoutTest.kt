@@ -42,6 +42,14 @@ class BrowseLayoutTest {
     }
 
     @Test
+    fun `long tabs leave room for the source next to them`() {
+        for (width in 320..1300 step 10) {
+            val layout = display(width, 404)
+            layout.onlyCardWidth - layout.tabsWidth - BrowseLayout.TILE_GAP shouldBeGreaterThanOrEqual 112
+        }
+    }
+
+    @Test
     fun `the AYN Thor has the layout of the mockup`() {
         display(537, 404) shouldBe BrowseLayout(
             edge = 20,
@@ -51,6 +59,7 @@ class BrowseLayoutTest {
             card = 254,
             cardWidth = 234,
             onlyCardWidth = 497,
+            tabsWidth = 375,
             showsCovers = true,
             genreColumns = 3,
             genre = 122,
