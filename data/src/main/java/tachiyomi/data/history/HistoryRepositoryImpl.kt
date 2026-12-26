@@ -15,7 +15,9 @@ import tachiyomi.data.subscribeToList
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.history.model.HistoryWithRelations
+import tachiyomi.domain.history.model.ReadingTime
 import tachiyomi.domain.history.repository.HistoryRepository
+import kotlin.time.Instant
 
 @Inject
 @SingleIn(AppScope::class)
@@ -27,6 +29,18 @@ class HistoryRepositoryImpl(
     override fun getHistory(query: String): Flow<List<HistoryWithRelations>> {
         return database.historyViewQueries
             .history(query, HistoryMapper::mapHistoryWithRelations)
+            .subscribeToList()
+    }
+
+    override fun getChaptersReadBetween(from: Instant, until: Instant): Flow<List<HistoryWithRelations>> {
+        return database.historyViewQueries
+            .chaptersReadBetween(from, until, HistoryMapper::mapHistoryWithRelations)
+            .subscribeToList()
+    }
+
+    override fun getReadingTimes(): Flow<List<ReadingTime>> {
+        return database.historyQueries
+            .getReadingTimes { mangaId, readAt, duration -> ReadingTime(mangaId, readAt!!, duration) }
             .subscribeToList()
     }
 
