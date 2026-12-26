@@ -1,6 +1,7 @@
 package mihon.dualscreen.companion
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -491,6 +492,8 @@ internal fun GenreGrid(
                             .weight(1f)
                             .height(layout.genre.dp)
                             .clip(RoundedCornerShape(16.dp))
+                            // For a title without a cover
+                            .background(MaterialTheme.colorScheme.secondaryContainer)
                             .clickable { onClick(genre.name) },
                         contentAlignment = Alignment.BottomStart,
                     ) {
