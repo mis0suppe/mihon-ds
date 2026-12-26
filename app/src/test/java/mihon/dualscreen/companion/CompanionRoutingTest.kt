@@ -52,6 +52,10 @@ class CompanionRoutingTest {
         DownloadQueueScreen,
         UpcomingScreen(),
         RestoreBackupScreen("uri"),
+        SourcesFilterScreen(),
+        SourcePreferencesScreen(1),
+        ExtensionFilterScreen(),
+        ExtensionStoresScreen(),
     )
 
     private val idles = listOf(
@@ -63,10 +67,6 @@ class CompanionRoutingTest {
         MigrationListScreen(listOf(1), null),
         WebViewScreen("url"),
         ExtensionDetailsScreen("package"),
-        ExtensionFilterScreen(),
-        ExtensionStoresScreen(),
-        SourcesFilterScreen(),
-        SourcePreferencesScreen(1),
         NewUpdateScreen("version", "changes", "release", "download"),
         SupportUsScreen(),
         UnknownScreen,

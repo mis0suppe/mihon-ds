@@ -2,8 +2,12 @@ package mihon.dualscreen.companion
 
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.tab.Tab
+import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
+import eu.kanade.tachiyomi.ui.browse.extension.ExtensionFilterScreen
+import eu.kanade.tachiyomi.ui.browse.extension.details.SourcePreferencesScreen
+import eu.kanade.tachiyomi.ui.browse.source.SourcesFilterScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
@@ -95,6 +99,10 @@ object CompanionRouting {
         is DownloadQueueScreen,
         is UpcomingScreen,
         is RestoreBackupScreen,
+        is SourcesFilterScreen,
+        is SourcePreferencesScreen,
+        is ExtensionFilterScreen,
+        is ExtensionStoresScreen,
         -> true
         else -> false
     }
