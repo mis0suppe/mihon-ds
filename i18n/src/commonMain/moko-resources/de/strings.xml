@@ -100,7 +100,7 @@
     <string name="reader_panel_companion_page">Seite hier zeigen</string>
     <string name="reader_panel_map">Karte der Panels</string>
     <string name="reader_panel_map_panel">Panel %1$d</string>
-    <string name="reader_panel_companion_strip">Streifen hier weiter</string>
+    <string name="reader_panel_companion_strip">Hier weiterlesen</string>
     <string name="reader_panel_controls">Bedienung zeigen</string>
     <string name="reader_panel_dim">Display abdunkeln</string>
     <string name="library_panel_recent">Zuletzt gelesen</string>
@@ -127,7 +127,7 @@
     <string name="downloads_panel_range">Kapitel %1$s bis %2$s</string>
     <string name="downloads_panel_cancel_selected">%1$d abbrechen</string>
     <string name="downloads_panel_cancel_all">Alle %1$d abbrechen</string>
-    <string name="downloads_panel_clear_selection">Auswahl aufheben</string>
+    <string name="downloads_panel_clear_selection">Abwählen</string>
     <string name="title_panel_info">Info</string>
     <string name="browse_panel_genres">Deine Genres</string>
     <string name="browse_panel_searches">Letzte Suchen</string>
