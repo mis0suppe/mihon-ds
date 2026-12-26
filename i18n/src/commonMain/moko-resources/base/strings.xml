@@ -672,6 +672,13 @@
     <string name="updates_panel_up_to_date">You are up to date</string>
     <string name="updates_panel_nothing_new">Nothing new on this day</string>
     <string name="updates_panel_nothing_expected">Nothing expected yet</string>
+    <string name="history_panel_nothing_day">Nothing read on this day</string>
+    <string name="history_panel_nothing_month">Nothing read in this month</string>
+    <string name="history_panel_not_in_library">Not in library</string>
+    <string name="history_panel_previous_month">Previous month</string>
+    <string name="history_panel_next_month">Next month</string>
+    <string name="history_panel_weekdays">Chapters by weekday</string>
+    <string name="history_panel_part">%1$s of %2$s</string>
     <string name="downloads_panel_loading">Chapter %1$s is loading</string>
     <string name="downloads_panel_range">Chapters %1$s to %2$s</string>
     <string name="downloads_panel_cancel_selected">Cancel %1$d</string>

@@ -55,6 +55,14 @@
         <item quantity="one">%1$s chapter until then</item>
         <item quantity="other">%1$s chapters until then</item>
     </plurals>
+    <plurals name="history_panel_titles">
+        <item quantity="one">%1$s entry</item>
+        <item quantity="other">%1$s entries</item>
+    </plurals>
+    <plurals name="history_panel_days">
+        <item quantity="one">on %1$s day</item>
+        <item quantity="other">on %1$s days</item>
+    </plurals>
     <plurals name="downloads_panel_failed">
         <item quantity="one">%1$s failed</item>
         <item quantity="other">%1$s failed</item>

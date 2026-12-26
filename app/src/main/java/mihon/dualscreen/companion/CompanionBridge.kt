@@ -24,6 +24,7 @@ import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabNavigator
+import eu.kanade.presentation.history.HistoryUiModel
 import eu.kanade.presentation.updates.UpdatesUiModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel
 import eu.kanade.tachiyomi.ui.home.HomeScreen
@@ -184,6 +185,13 @@ object CompanionBridge {
     private val dayRequests =
         MutableSharedFlow<LocalDate>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
+    private val historyRequests =
+        MutableSharedFlow<LocalDate>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** As with the heart in the list of the main display, which also asks there about duplicates and categories. */
+    internal var addToLibrary: ((mangaId: Long) -> Unit)? = null
+        private set
+
     val shownOnMain: Screen?
         get() = main?.let { CompanionRouting.shownOnMain(it.navigator.items) }
 
@@ -343,6 +351,35 @@ object CompanionBridge {
             dayRequests.collectLatest { date ->
                 val header = currentState.getUiModel().indexOf(UpdatesUiModel.Header(date))
                 if (header >= 0) listState.animateScrollToItem(header + currentItemsBefore)
+            }
+        }
+    }
+
+    /** Asks the history on the main display to scroll to a day, or to the next older one in its list. */
+    internal fun showInHistory(date: LocalDate) {
+        historyRequests.tryEmit(date)
+    }
+
+    /** Hook for the history. */
+    @Composable
+    fun HistoryHook(
+        list: List<HistoryUiModel>?,
+        listState: LazyListState,
+        onAddToLibrary: (mangaId: Long) -> Unit,
+    ) {
+        if (companion == null) return
+
+        DisposableEffect(onAddToLibrary) {
+            addToLibrary = onAddToLibrary
+            onDispose { if (addToLibrary === onAddToLibrary) addToLibrary = null }
+        }
+
+        val currentList by rememberUpdatedState(list.orEmpty())
+        LaunchedEffect(listState) {
+            historyRequests.collectLatest { date ->
+                val headers = currentList.filterIsInstance<HistoryUiModel.Header>()
+                val header = HistoryCalendar.header(headers.map { it.date }, date) ?: return@collectLatest
+                listState.animateScrollToItem(currentList.indexOf(HistoryUiModel.Header(header)))
             }
         }
     }

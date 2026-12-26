@@ -156,7 +156,11 @@ internal fun RoundToggleButton(
 
 private val ROUND_BUTTON = 44.dp
 
-/** The one action of a panel that matters most. */
+/**
+ * The one action of a panel that matters most.
+ *
+ * @param description For a [label] that is short for lack of room.
+ */
 @Composable
 internal fun PrimaryButton(
     icon: ImageVector,
@@ -164,10 +168,11 @@ internal fun PrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    description: String = label,
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(48.dp).semantics { contentDescription = label },
+        modifier = modifier.height(48.dp).semantics { contentDescription = description },
         enabled = enabled,
         contentPadding = PaddingValues(start = 14.dp, end = 18.dp),
     ) {
