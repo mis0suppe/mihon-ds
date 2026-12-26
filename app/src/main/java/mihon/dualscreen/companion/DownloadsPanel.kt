@@ -2,6 +2,7 @@ package mihon.dualscreen.companion
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -17,8 +18,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -51,9 +54,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -92,6 +97,14 @@ internal fun Downloads(viewModel: DownloadsViewModel, onClick: () -> Unit, modif
     }
 }
 
+private val RING = 44.dp
+
+/** The covers behind the ring, and how much of each one shows. */
+private val WAITING = 32.dp
+private val PEEK = 18.dp
+private const val WIDE_RING = 400
+
+/** The running download, behind it the next titles and the number of chapters that wait. */
 @Composable
 private fun DownloadRing(viewModel: DownloadsViewModel, onClick: () -> Unit, onExpand: () -> Unit) {
     val queue by viewModel.queue.collectAsStateWithLifecycle()
@@ -103,14 +116,49 @@ private fun DownloadRing(viewModel: DownloadsViewModel, onClick: () -> Unit, onE
         modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).padding(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RingButton(
-            icon = MaterialSymbols.Rounded.Download,
-            label = stringResource(MR.strings.label_download_queue),
-            progress = progress.takeIf { failed.isEmpty() },
-            cover = download.manga,
-            waits = running,
-            onClick = onClick,
-        )
+        val waiting = DownloadGroups.waiting(queue, download)
+        // On a small display the line next to it needs the room more
+        val covers = waiting.titles.takeIf { LocalConfiguration.current.screenWidthDp >= WIDE_RING }.orEmpty()
+        Row(
+            modifier = Modifier.clickable(interactionSource = null, indication = null, onClick = onClick),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.width(RING + PEEK * covers.size)) {
+                // The first one lies on top of the others
+                covers.indices.reversed().forEach { index ->
+                    MangaCover.Square(
+                        data = covers[index],
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = RING - WAITING + PEEK * (index + 1))
+                            .size(WAITING)
+                            .border(2.dp, MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+                            .padding(2.dp),
+                        shape = CircleShape,
+                    )
+                }
+                Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)) {
+                    RingButton(
+                        icon = MaterialSymbols.Rounded.Download,
+                        label = stringResource(MR.strings.label_download_queue) + ", " +
+                            pluralStringResource(MR.plurals.download_queue_summary, queue.size, queue.size),
+                        progress = progress.takeIf { failed.isEmpty() },
+                        cover = download.manga,
+                        waits = running,
+                        onClick = onClick,
+                    )
+                }
+            }
+            if (waiting.chapters > 0) {
+                Text(
+                    text = "+${waiting.chapters}",
+                    modifier = Modifier.padding(start = 6.dp).clearAndSetSemantics {},
+                    maxLines = 1,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         SizeButton(
             icon = MaterialSymbols.Rounded.KeyboardArrowRight,
             label = stringResource(MR.strings.downloads_panel_expand),

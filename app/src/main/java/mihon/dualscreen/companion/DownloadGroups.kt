@@ -9,8 +9,25 @@ import tachiyomi.i18n.MR
 /** The queued chapters of one title. */
 internal data class DownloadGroup(val manga: Manga, val downloads: List<Download>)
 
+/**
+ * What comes after the running download.
+ *
+ * @property chapters How many chapters are left, also those of the running title.
+ * @property titles The next other titles.
+ */
+internal data class WaitingDownloads(val chapters: Int, val titles: List<Manga>)
+
 /** The download queue by title. */
 internal object DownloadGroups {
+    private const val WAITING_TITLES = 2
+
+    fun waiting(queue: List<Download>, running: Download) = WaitingDownloads(
+        chapters = queue.size - 1,
+        titles = queue.map { it.manga }
+            .distinctBy { it.id }
+            .filter { it.id != running.manga.id }
+            .take(WAITING_TITLES),
+    )
 
     fun of(queue: List<Download>): List<DownloadGroup> =
         queue.groupBy { it.manga.id }.values.map { DownloadGroup(it.first().manga, it) }

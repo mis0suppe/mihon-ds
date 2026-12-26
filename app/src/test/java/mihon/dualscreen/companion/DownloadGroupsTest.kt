@@ -37,6 +37,24 @@ class DownloadGroupsTest {
     }
 
     @Test
+    fun `behind the running download wait all other chapters and the next two titles`() {
+        val running = download(2, 12)
+        val queue = listOf(download(1, 4), running, download(1, 5), download(2, 13), download(3, 1), download(4, 1))
+
+        val waiting = DownloadGroups.waiting(queue, running)
+        waiting.chapters shouldBe 5
+        waiting.titles.map { it.id } shouldContainExactly listOf(1L, 3L)
+    }
+
+    @Test
+    fun `more chapters of the same title have no cover of their own`() {
+        val running = download(1, 4)
+
+        DownloadGroups.waiting(listOf(running, download(1, 5)), running) shouldBe WaitingDownloads(1, emptyList())
+        DownloadGroups.waiting(listOf(running), running) shouldBe WaitingDownloads(0, emptyList())
+    }
+
+    @Test
     fun `the range of chapters needs a number for all of them`() {
         DownloadGroups.range(listOf(download(1, 6), download(1, 4), download(1, 5))) shouldBe (4.0 to 6.0)
         DownloadGroups.range(listOf(download(1, 4), download(1, 5, number = -1.0))) shouldBe null
