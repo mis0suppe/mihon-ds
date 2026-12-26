@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -29,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +62,7 @@ import tachiyomi.source.local.isLocal
 import eu.kanade.tachiyomi.source.Source as OpenSource
 
 /** What can be done with the source that is open on the main display, which only shows its titles. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SourcePanel() {
     val viewModel = CompanionBridge.source ?: return DefaultPanel()
@@ -75,6 +80,9 @@ internal fun SourcePanel() {
         }
         BoxWithConstraints(Modifier.systemBarsPadding().imePadding()) {
             val layout = BrowseLayout.of(maxWidth.value.toInt(), maxHeight.value.toInt(), inPane)
+            var inFilters by remember { mutableStateOf(false) }
+            val isFieldAlone =
+                inFilters && WindowInsets.isImeVisible && BrowseLayout.isFieldAlone(maxHeight.value.toInt())
             Column(
                 modifier = Modifier.fillMaxSize().padding(horizontal = layout.edge.dp).padding(top = layout.top.dp),
                 verticalArrangement = Arrangement.spacedBy(layout.gap.dp / 2),
@@ -82,10 +90,18 @@ internal fun SourcePanel() {
                 if (!inPane) {
                     val back = { CompanionBridge.main?.navigator?.pop() }
                     BackHandler { back() }
-                    SourceHeader(viewModel, state, layout, onBack = { back() })
+                    if (!isFieldAlone) SourceHeader(viewModel, state, layout, onBack = { back() })
                 }
                 if (source != null && source !is StubSource) {
-                    SourceFilters(viewModel, state, source, layout, library.orEmpty(), Modifier.weight(1f))
+                    SourceFilters(
+                        viewModel = viewModel,
+                        state = state,
+                        source = source,
+                        layout = layout,
+                        library = library.orEmpty(),
+                        showsBar = !isFieldAlone,
+                        modifier = Modifier.weight(1f).onFocusChanged { inFilters = it.hasFocus },
+                    )
                 }
             }
         }
@@ -251,6 +267,7 @@ private fun SourceFilters(
     source: OpenSource,
     layout: BrowseLayout,
     library: List<tachiyomi.domain.manga.model.Manga>,
+    showsBar: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val filters = state.filters
@@ -284,7 +301,7 @@ private fun SourceFilters(
     val apply = { viewModel.search(filters = filters) }
     Column(modifier) {
         FilterList(filters, update, onDone = apply, Modifier.weight(1f))
-        if (chosen.isNotEmpty() || applied.isNotEmpty()) {
+        if (showsBar && (chosen.isNotEmpty() || applied.isNotEmpty())) {
             FilterBar(
                 chosen = chosen,
                 // Without a change the list already shows it

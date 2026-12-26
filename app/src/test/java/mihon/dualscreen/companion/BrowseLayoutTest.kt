@@ -78,4 +78,12 @@ class BrowseLayoutTest {
         BrowseLayout.of(640, 800, inPane = true).run { genreColumns to genre } shouldBe (3 to 190)
         BrowseLayout.of(400, 820, inPane = true).run { genreColumns to genre } shouldBe (2 to 150)
     }
+
+    @Test
+    fun `a text field stays in sight above the keyboard`() {
+        // The lower display of the AYN Thor is 468 high and the keyboard leaves 100
+        BrowseLayout.isFieldAlone(100) shouldBe true
+        BrowseLayout.isFieldAlone(299) shouldBe true
+        BrowseLayout.isFieldAlone(300) shouldBe false
+    }
 }

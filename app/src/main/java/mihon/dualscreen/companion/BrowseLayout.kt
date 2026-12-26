@@ -42,11 +42,17 @@ internal data class BrowseLayout(
         /** The part of the next card that is always in sight. */
         private const val NEXT_CARD = 40
 
+        /** A text field of the filters with everything that stands above and below them. */
+        private const val FIELD_WITH_REST = 300
+
         /** Name and buttons of a source, with 62 left for the covers. */
         private const val CARD_WITH_COVERS = 190
         private val CARD = 128..300
         private val GENRE = 48..190
         private const val GENRE_IN_NARROW_PANE = 150
+
+        /** Whether the keyboard leaves a text field of the filters so little that all else has to make way. */
+        fun isFieldAlone(heightAboveKeyboard: Int): Boolean = heightAboveKeyboard < FIELD_WITH_REST
 
         fun of(width: Int, height: Int, inPane: Boolean): BrowseLayout {
             val low = height < LOW
