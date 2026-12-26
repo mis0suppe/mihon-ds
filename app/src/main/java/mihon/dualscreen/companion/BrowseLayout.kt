@@ -7,6 +7,7 @@ package mihon.dualscreen.companion
  * @property gap Between the search field, the tabs and what they show.
  * @property field The height of the search field.
  * @property card The height of a source.
+ * @property onlyCardWidth For a source without others next to it.
  * @property showsCovers Whether a source has room for the covers of its titles.
  * @property genre The height of a genre.
  */
@@ -17,6 +18,7 @@ internal data class BrowseLayout(
     val field: Int,
     val card: Int,
     val cardWidth: Int,
+    val onlyCardWidth: Int,
     val showsCovers: Boolean,
     val genreColumns: Int,
     val genre: Int,
@@ -60,6 +62,7 @@ internal data class BrowseLayout(
                 field = field,
                 card = card,
                 cardWidth = minOf(234, width - 2 * edge - NEXT_CARD),
+                onlyCardWidth = width - 2 * edge,
                 showsCovers = card >= CARD_WITH_COVERS,
                 genreColumns = columns,
                 genre = when {

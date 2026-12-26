@@ -34,6 +34,14 @@ class BrowseLayoutTest {
     }
 
     @Test
+    fun `one card alone fills the display between its edges`() {
+        for (width in 320..1300 step 10) {
+            val layout = display(width, 404)
+            layout.onlyCardWidth + 2 * layout.edge shouldBe width
+        }
+    }
+
+    @Test
     fun `the AYN Thor has the layout of the mockup`() {
         display(537, 404) shouldBe BrowseLayout(
             edge = 20,
@@ -42,6 +50,7 @@ class BrowseLayoutTest {
             field = 52,
             card = 254,
             cardWidth = 234,
+            onlyCardWidth = 497,
             showsCovers = true,
             genreColumns = 3,
             genre = 122,

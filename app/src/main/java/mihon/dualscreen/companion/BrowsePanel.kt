@@ -334,48 +334,44 @@ internal fun BrowseCard(
     selected: Boolean = false,
     footer: @Composable () -> Unit = {},
 ) {
-    BoxWithConstraints {
-        val shape = RoundedCornerShape(20.dp)
-        val width = if (fills && maxWidth.value.isFinite()) maxWidth else layout.cardWidth.dp
-        Column(
-            Modifier
-                .width(width)
-                .height(layout.card.dp)
-                .panelCard(shape, selected)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(12.dp),
-        ) {
-            if (layout.showsCovers) {
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    if (titles.isEmpty()) SourceIcon(source, Modifier.size(56.dp)) else CoverFan(titles)
-                }
-            } else {
-                Spacer(Modifier.weight(1f))
+    Column(
+        Modifier
+            .width(if (fills) layout.onlyCardWidth.dp else layout.cardWidth.dp)
+            .height(layout.card.dp)
+            .panelCard(RoundedCornerShape(20.dp), selected)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(12.dp),
+    ) {
+        if (layout.showsCovers) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                if (titles.isEmpty()) SourceIcon(source, Modifier.size(56.dp)) else CoverFan(titles)
             }
-            Row(
-                modifier = Modifier.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (titles.isNotEmpty() || !layout.showsCovers) SourceIcon(source, Modifier.size(36.dp))
-                Column {
-                    Text(
-                        text = source.name,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        text = subtitle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            footer()
+        } else {
+            Spacer(Modifier.weight(1f))
         }
+        Row(
+            modifier = Modifier.padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (titles.isNotEmpty() || !layout.showsCovers) SourceIcon(source, Modifier.size(36.dp))
+            Column {
+                Text(
+                    text = source.name,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = subtitle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        footer()
     }
 }
 
