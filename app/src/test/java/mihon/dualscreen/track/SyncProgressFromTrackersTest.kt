@@ -74,6 +74,15 @@ class SyncProgressFromTrackersTest {
     }
 
     @Test
+    fun `a chapter 0 stays unread while the tracker counts nothing as read`() = runTest {
+        val tracker = tracker<BaseTracker> { coEvery { refresh(any()) } returns remote(0.0) }
+
+        enabledSync(tracker, chapters(0.0, 1.0)).await(MANGA_ID).shouldBeEmpty()
+
+        markedRead.shouldBeEmpty()
+    }
+
+    @Test
     fun `missing remote entries are skipped`() = runTest {
         listOf(HttpException(404), Exception("Could not find manga")).forEach { error ->
             val tracker = tracker<BaseTracker> { coEvery { refresh(any()) } throws error }

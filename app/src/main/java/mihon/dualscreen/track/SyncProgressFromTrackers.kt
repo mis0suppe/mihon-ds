@@ -78,6 +78,8 @@ class SyncProgressFromTrackers(
 
     private suspend fun markChaptersRead(mangaId: Long, remoteTrack: Track, tracker: Tracker) {
         if (tracker.getStatus(remoteTrack.status) in notStartedStatuses) return
+        // Nothing is read yet, not even a chapter 0
+        if (remoteTrack.lastChapterRead <= 0) return
 
         var previousChapterNumber = 0.0
         // Use source order to stop at volume resets or other non-continuous chapter numbering.
