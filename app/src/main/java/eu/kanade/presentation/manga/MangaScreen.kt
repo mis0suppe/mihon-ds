@@ -61,6 +61,9 @@ import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
 import eu.kanade.tachiyomi.util.system.copyToClipboard
+import mihon.dualscreen.companion.TitleActions
+import mihon.dualscreen.companion.TitlePage
+import mihon.dualscreen.companion.showsTitlePage
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.domain.chapter.model.Chapter
@@ -134,7 +137,44 @@ fun MangaScreen(
         }
     }
 
-    if (!isTabletUi) {
+    if (showsTitlePage()) {
+        TitlePage(
+            state = state,
+            snackbarHostState = snackbarHostState,
+            nextUpdate = nextUpdate,
+            actions = TitleActions(
+                swipeStart = chapterSwipeStartAction,
+                swipeEnd = chapterSwipeEndAction,
+                onBack = navigateUp,
+                onChapter = onChapterClicked,
+                onDownloadChapter = onDownloadChapter,
+                downloadProgress = downloadProgressProvider,
+                onLibrary = onAddToLibraryClicked,
+                onWebView = onWebViewClicked,
+                onWebViewLongClick = onWebViewLongClicked,
+                onTracking = onTrackingClicked,
+                onGenre = onTagSearch,
+                onSettings = onFilterButtonClicked,
+                onRefresh = onRefresh,
+                onSearch = onSearch,
+                onCover = onCoverClicked,
+                onShare = onShareClicked,
+                onDownload = onDownloadActionClicked,
+                onCategories = onEditCategoryClicked,
+                onInterval = onEditFetchIntervalClicked,
+                onMigrate = onMigrateClicked,
+                onNotes = onEditNotesClicked,
+                onBookmark = onMultiBookmarkClicked,
+                onMarkRead = onMultiMarkAsReadClicked,
+                onMarkPreviousRead = onMarkPreviousAsReadClicked,
+                onDelete = onMultiDeleteClicked,
+                onSwipe = onChapterSwipe,
+                onSelect = onChapterSelected,
+                onSelectAll = onAllChapterSelected,
+                onInvertSelection = onInvertSelection,
+            ),
+        )
+    } else if (!isTabletUi) {
         MangaScreenSmallImpl(
             state = state,
             snackbarHostState = snackbarHostState,
