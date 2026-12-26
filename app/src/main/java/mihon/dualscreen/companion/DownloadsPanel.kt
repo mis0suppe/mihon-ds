@@ -97,6 +97,7 @@ private fun DownloadRing(viewModel: DownloadsViewModel, onClick: () -> Unit, onE
     val queue by viewModel.queue.collectAsStateWithLifecycle()
     val download = queue.firstOrNull { it.status == Download.State.DOWNLOADING } ?: queue.firstOrNull() ?: return
     val progress by download.progressFlow.collectAsStateWithLifecycle(download.progress)
+    val running by viewModel.running.collectAsStateWithLifecycle(false)
     val failed = failedDownloads(queue, viewModel.isPaused)
     Row(
         modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).padding(2.dp),
@@ -106,9 +107,14 @@ private fun DownloadRing(viewModel: DownloadsViewModel, onClick: () -> Unit, onE
             icon = MaterialSymbols.Rounded.Download,
             label = stringResource(MR.strings.label_download_queue),
             progress = progress.takeIf { failed.isEmpty() },
+            waits = running,
             onClick = onClick,
         )
-        SizeButton(MaterialSymbols.Rounded.KeyboardArrowRight, stringResource(MR.strings.manga_info_expand), onExpand)
+        SizeButton(
+            icon = MaterialSymbols.Rounded.KeyboardArrowRight,
+            label = stringResource(MR.strings.downloads_panel_expand),
+            onClick = onExpand,
+        )
     }
 }
 
@@ -165,7 +171,7 @@ private fun DownloadBar(
     ) {
         SizeButton(
             icon = MaterialSymbols.Rounded.KeyboardArrowLeft,
-            label = stringResource(MR.strings.manga_info_collapse),
+            label = stringResource(MR.strings.downloads_panel_collapse),
             onClick = onCollapse,
         )
         MangaCover.Book(download.manga, Modifier.fillMaxHeight().padding(vertical = 6.dp))

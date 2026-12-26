@@ -679,6 +679,8 @@
     <string name="history_panel_next_month">Next month</string>
     <string name="history_panel_weekdays">Chapters by weekday</string>
     <string name="history_panel_part">%1$s of %2$s</string>
+    <string name="downloads_panel_collapse">Shrink the downloads</string>
+    <string name="downloads_panel_expand">Enlarge the downloads</string>
     <string name="downloads_panel_loading">Chapter %1$s is loading</string>
     <string name="downloads_panel_range">Chapters %1$s to %2$s</string>
     <string name="downloads_panel_cancel_selected">Cancel %1$d</string>
