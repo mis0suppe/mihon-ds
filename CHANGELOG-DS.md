@@ -4,7 +4,7 @@ What this fork changes compared to Mihon. Changes in Mihon itself are in [CHANGE
 
 A version like `0.21.3-ds.1` is the first release of the fork on Mihon 0.21.3. Before that, the fork had its own numbers (0.1.x).
 
-## [v0.21.3-ds.1] - Unreleased
+## [v0.21.3-ds.1] - 2026-12-27
 
 The fork was rebuilt on Mihon 0.21.3. The last nightly, 0.1.6, was based on Mihon 0.19.4, the last release, 0.1.1, on 0.19.3.
 
