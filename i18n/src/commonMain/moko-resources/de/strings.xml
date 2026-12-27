@@ -114,7 +114,7 @@
     <string name="updates_panel_expected">Erwartet</string>
     <string name="updates_panel_next">Dein nächstes Kapitel</string>
     <string name="updates_panel_at">Du bist bei Kapitel %1$s</string>
-    <string name="updates_panel_up_to_date">Du bist aktuell</string>
+    <string name="updates_panel_up_to_date">Alles gelesen</string>
     <string name="updates_panel_nothing_new">Nichts Neues an diesem Tag</string>
     <string name="updates_panel_nothing_expected">Noch nichts erwartet</string>
     <string name="history_panel_nothing_day">An diesem Tag nichts gelesen</string>
