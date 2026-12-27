@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This fork only looks after what it adds: the second display, two halves, two pages side by side, guided reading, reader controls, progress from trackers and its own updates.
+        This fork only covers what it adds: the second display, two halves, two pages side by side, guided reading, reader controls, progress from trackers and its own updates.
 
         **Please try the same thing in the official Mihon app first.** What happens there too belongs to [Mihon](https://github.com/mihonapp/mihon/issues) and is not fixed here.
 
@@ -131,7 +131,7 @@ body:
     id: second-display-position
     attributes:
       label: Position of the second display
-      description: You can find it in **Settings → Dual screen**. Automatic shows the position it found in brackets.
+      description: You can find it in **Settings → Dual screen**. Auto shows the position it found in brackets.
       options:
         - "No second display"
         - "Auto (Below)"

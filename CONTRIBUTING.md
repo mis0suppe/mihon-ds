@@ -1,6 +1,6 @@
 # Contributing to Mihon DS
 
-This fork only looks after what it adds to Mihon: the second display, two halves, two pages side by side, guided reading, reader controls, progress from trackers and its own updates.
+This fork only covers what it adds to Mihon: the second display, two halves, two pages side by side, guided reading, reader controls, progress from trackers and its own updates.
 
 - **Something that only happens in Mihon DS, or an idea for these features:** open an [issue here](https://github.com/mis0suppe/mihon-ds/issues). Pull requests are welcome, for larger changes please open an issue first.
 - **Something that also happens in the official Mihon app, or an idea for the app in general:** it belongs to [Mihon](https://github.com/mihonapp/mihon) and is not fixed here.

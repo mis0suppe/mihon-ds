@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This fork only looks after what it adds to Mihon. Suggestions for the app in general belong to [Mihon](https://github.com/mihonapp/mihon/issues).
+        This fork only covers what it adds to Mihon. Suggestions for the app in general belong to [Mihon](https://github.com/mihonapp/mihon/issues).
 
   - type: textarea
     id: feature-description

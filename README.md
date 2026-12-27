@@ -43,13 +43,13 @@ The tab bar is on the second display too. L and R change the tab.
 </table>
 </details>
 
-<p align="center"><img src="./.github/assets/readme/book.webp" alt="Turn it, and it is a book" width="640"></p>
-<p align="center"><b>Turn it, and it is a book</b><br>Hold the device sideways: the app on the left, its panel on the right. In the reader you see two pages and turn both at once.</p>
+<p align="center"><img src="./.github/assets/readme/book.webp" alt="Book mode" width="640"></p>
+<p align="center"><b>Book mode</b><br>Hold the device sideways: the app on the left, its panel on the right. In the reader you see two pages and turn both at once.</p>
 
 <table>
 <tr>
 <td width="50%" align="center" valign="top"><img src="./.github/assets/readme/guided.webp" alt="Guided reading"><br><b>Guided reading</b><br>Panel after panel on one display, a map of the page on the other.</td>
-<td width="50%" align="center" valign="top"><img src="./.github/assets/readme/strip.webp" alt="One strip, two displays"><br><b>One strip, two displays</b><br>Long strips continue where the first display ends.</td>
+<td width="50%" align="center" valign="top"><img src="./.github/assets/readme/strip.webp" alt="Long strips"><br><b>Long strips</b><br>The strip continues where the first display ends.</td>
 </tr>
 <tr>
 <td width="50%" align="center" valign="top"><img src="./.github/assets/readme/reader.webp" alt="Reader controls"><br><b>Reader controls</b><br>Thumbnails, touchpad and chapters, or the next page.</td>
@@ -275,7 +275,7 @@ This is a fork of the [Mihon Open Source Project](https://github.com/mihonapp/mi
 <pre>
 Copyright © 2015 Javier Tomás
 Copyright © 2024 Mihon Open Source Project
-Copyright © 2024 Mihon DS Contributors
+Copyright © 2026 Mihon DS Contributors
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
