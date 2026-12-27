@@ -264,7 +264,7 @@ private fun ChoiceField(
     }
 }
 
-/** What is chosen, each to be taken back with a tap, and the way to use or drop all of it. Always in sight. */
+/** The chosen filters, each removed with a tap, and the buttons to apply or reset all of them. Always visible. */
 @Composable
 internal fun FilterBar(
     chosen: List<ChosenFilter>,

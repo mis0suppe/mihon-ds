@@ -127,7 +127,7 @@ private fun TabItem(tab: Tab, selected: Boolean, enabled: Boolean, onClick: () -
     )
 }
 
-/** Says which key changes the tab. For the eyes only, the tabs themselves can be reached without it. */
+/** Shows which key changes the tab. Hidden from screen readers, the tabs themselves are enough for them. */
 @Composable
 private fun KeyHint(key: String) {
     val colors = MaterialTheme.colorScheme

@@ -94,7 +94,7 @@ internal class DarkenSurroundings(
     private fun darkens(isHighlighted: Boolean, kind: PanelBackdrop) = isHighlighted && kind != PanelBackdrop.OFF
 }
 
-/** Merged into AppGraph by Metro, so AppGraph.kt itself needs no edit. */
+/** Merged into AppGraph by Metro. */
 @ContributesTo(AppScope::class)
 interface GuidedReadingGraph {
     val guidedReadingPreferences: GuidedReadingPreferences

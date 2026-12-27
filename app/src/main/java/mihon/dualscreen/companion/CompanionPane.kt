@@ -70,7 +70,7 @@ fun ComponentActivity.setContentWithPane(content: @Composable () -> Unit) = setC
 
     val width = windowBounds.width
     Box(Modifier.fillMaxSize()) {
-        // Always the same structure, so that the content is not composed anew when the window is divided
+        // Always the same structure, so that the content is not composed again when the window is divided
         InHalf(halves?.let { HalfBounds(from = 0, to = it.leftEnd, windowWidth = width) }) {
             RightHalfGoesBackFirst(enabled = halves != null) {
                 CompositionLocalProvider(LocalCompanionTarget provides target, content = content)

@@ -48,7 +48,7 @@ class DownloadsViewModelTest {
 
         viewModel(manager).retry(listOf(failed))
 
-        // Queued anew it would wait without a word about what is wrong
+        // Queued again it would wait without saying what is wrong
         coVerify(exactly = 0) { manager.cancelQueuedDownloads(any()) }
         verify { manager.startDownloads() }
     }

@@ -38,7 +38,7 @@ class SpreadPreferences(
     }
 }
 
-/** Merged into AppGraph by Metro, so AppGraph.kt itself needs no edit. */
+/** Merged into AppGraph by Metro. */
 @ContributesTo(AppScope::class)
 interface SpreadGraph {
     val spreadPreferences: SpreadPreferences

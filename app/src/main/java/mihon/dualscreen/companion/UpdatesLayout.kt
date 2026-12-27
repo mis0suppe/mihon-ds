@@ -38,7 +38,7 @@ internal data class UpdatesLayout(
         private const val HIGHEST_CARDS = 280
         private const val LOWEST_CARDS = 104
 
-        /** Below this the panel gives up on air to have more of the cards. */
+        /** Below this the gaps get smaller, so that more of the cards fits. */
         private const val ROOMY_CARDS = 160
 
         /** Cover, buttons and gaps of a tall card, and its text that grows with the font. */

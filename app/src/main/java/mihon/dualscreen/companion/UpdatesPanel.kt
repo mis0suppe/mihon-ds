@@ -122,7 +122,7 @@ internal fun UpdatesPanel() {
     LaunchedEffect(chosen) { viewModel.choose(chosen?.let(LocalDate::fromEpochDays)) }
     BackHandler(enabled = view == UpdatesView.SETTINGS) { view = UpdatesView.WEEK }
     val queue by downloads.queue.collectAsStateWithLifecycle()
-    // Not by what the panel shows, or the list above would move with every page
+    // Does not depend on what the panel shows. Otherwise the list above would move with every page
     val collapsed by downloads.collapsed.collectAsState()
     val showsLastUpdate = queue.isEmpty() || collapsed
     DisposableEffect(showsLastUpdate) {

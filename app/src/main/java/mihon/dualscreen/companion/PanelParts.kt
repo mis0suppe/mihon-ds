@@ -79,7 +79,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import coil3.size.Size as CoilSize
 
 /**
- * The cover as the ground of a panel, soft and behind a veil in the colour of the theme.
+ * The cover as the background of a panel, blurred and tinted in the colour of the theme.
  *
  * @param cover Anything the app can load a cover from.
  */
@@ -284,7 +284,7 @@ internal fun PanelSettings(
     }
 }
 
-/** The ground of a card on the backdrop. */
+/** The background of a card on the backdrop. */
 @Composable
 internal fun Modifier.panelCard(shape: Shape, selected: Boolean = false): Modifier {
     val colors = MaterialTheme.colorScheme
@@ -351,7 +351,7 @@ internal fun SearchField(
 }
 
 /**
- * A keyboard on a wide display likes to cover all of it, with a text field of its own. The search field and the display
+ * On a wide display the keyboard often covers all of it, with a text field of its own. The search field and the display
  * above would be of no use then.
  */
 @OptIn(ExperimentalComposeUiApi::class)

@@ -39,12 +39,12 @@ class DownloadsViewModel(
 
     val collapsed = dualScreenPreferences.downloadsCollapsed
 
-    /** Read it anew with every status: a pause sets it before it stops the running download. */
+    /** Read it again with every status: a pause sets it before it stops the running download. */
     val isPaused get() = downloadManager.isDownloaderPaused
 
     /** What keeps the downloads from starting, null when nothing does. */
     val networkIssue: Flow<StringResource?> = combine(
-        // Tells nothing by itself when there is no network from the start
+        // The flow emits nothing by itself when there is no network from the start
         context.networkStateFlow().onStart { emit(context.activeNetworkState()) },
         preferences.downloadOnlyOverWifi.changes(),
         DownloadGroups::networkIssue,

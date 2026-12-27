@@ -151,7 +151,7 @@ object CompanionBridge {
 
     /**
      * The pane is gone, and so are its saved states. It can be back before the main host has taken the screens: while
-     * the reader covers the app, no frame is drawn, but folding the device still divides the window anew.
+     * the reader covers the app, no frame is drawn, but folding the device still divides the window again.
      */
     internal fun paneClosed() {
         companionScreens = companionScreens?.let { if (it.place == CompanionPlace.Pane) it.copy(closed = true) else it }

@@ -126,7 +126,7 @@ class SecondaryDisplayManager(
     }
 }
 
-/** Merged into AppGraph by Metro, so AppGraph.kt itself needs no edit. */
+/** Merged into AppGraph by Metro. */
 @ContributesTo(AppScope::class)
 interface DualScreenGraph {
     val dualScreenPreferences: DualScreenPreferences

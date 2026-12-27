@@ -63,7 +63,7 @@ internal data class HistoryLayout(
         private const val LOW_PODIUM = 180
         private const val LOW_TIME = 175
 
-        /** Below this the panel gives up on the line with the numbers. */
+        /** Below this there is no room for the line with the numbers. */
         private const val LOW = 330
 
         private const val LEAST_GRID = 150

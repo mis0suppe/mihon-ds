@@ -29,7 +29,7 @@ internal fun MorePanel(view: MoreView, onView: (MoreView) -> Unit) {
     val scrollState = rememberScrollState()
 
     val requests = CompanionBridge.moreRequests
-    // Only a new request, or coming back from a screen would lose the place
+    // Only for a new request. Otherwise coming back from a screen would lose the scroll position
     val answered = remember { requests }
     LaunchedEffect(requests) { if (requests != answered) scrollState.animateScrollTo(0) }
 
