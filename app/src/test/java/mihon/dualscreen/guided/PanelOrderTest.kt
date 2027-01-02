@@ -410,4 +410,15 @@ class PanelOrderTest {
             ),
         ).forEach { Page(1438, 2100, rightToLeft = true, it).isReadAsListedAndMirrored() }
     }
+
+    @Test
+    fun `an upper edge that is found a few pixels too low does not change the order`() {
+        ltr(
+            1300,
+            2300,
+            box(0, 4, 400, 404),
+            box(200, 0, 600, 210),
+            box(200, 193, 600, 403),
+        ).isReadAsListedAndMirrored()
+    }
 }

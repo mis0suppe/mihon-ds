@@ -48,6 +48,9 @@ internal object PanelOrder {
     private const val MIDDLE_OF_PAGE = 0.05f
     private const val MIDDLE_OF_PANEL = 0.2f
 
+    /** How much lower than the highest panel one may be found and still begin next to it, compared to its height. */
+    private const val TOP_EDGE_JITTER = 0.02f
+
     private const val MIN_STRIP_PANELS = 4
     private const val STRIP_SIZE_RATIO = 1.25f
 
@@ -93,8 +96,10 @@ internal object PanelOrder {
             if (columns.size > 1) return columns.inDirection(rightToLeft).flatMap { order(it, rightToLeft) }
         }
         // Insets and interlocked panels. The larger one of two panels in the same corner holds the other one.
-        val first = panels.minWith(
-            compareBy({ it.top }, { if (rightToLeft) -it.right else it.left }, { -it.area }),
+        // The edges are only found to within a few pixels, so the highest one alone does not decide.
+        val top = panels.minOf { it.top }
+        val first = panels.filter { it.top - top <= TOP_EDGE_JITTER * it.height }.minWith(
+            compareBy({ if (rightToLeft) -it.right else it.left }, { -it.area }, { it.top }),
         )
         return listOf(first) + order(panels - first, rightToLeft)
     }
